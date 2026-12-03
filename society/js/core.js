@@ -1,0 +1,86 @@
+// v11.59 (refactor-ui-split): core-рендер из ui.js (CODING_RULES 8: один файл = один модуль).
+// renderCore + 7 подфункций — перенос дословный, поведение 1:1.
+// Ядро: люди, eff, потребление, роли, наука, палки, тик
+function renderCore(food, noTick, d) { // v12.87: d = Δ за тик (единая точка, updateUI)
+    renderCorePeople(noTick, d);
+    renderCoreResources(food, noTick);
+}
+
+// v7.0: renderCorePeople — население + Δ (v5.6) + труд (v1.7/v2.6)
+// v12.87: d — из updateUI (единая точка), не lastTick (stale).
+function renderCorePeople(noTick, d) {
+    const pEl = document.getElementById('people');
+    if (!pEl) throw new Error('renderCorePeople: нет #people');
+    pEl.textContent = fmtTick(state.people); // v12.92 (bug-donut-static): дробный people видно
+    tdDeltaCell('people-d', d.people, CONFIG.UI.EPSILON, false, 'st-delta', noTick);
+    const labEl = document.getElementById('labor');
+    if (!labEl) throw new Error('renderCorePeople: нет #labor');
+    labEl.textContent = fmtMult(getLaborEff());
+    const ldEl = document.getElementById('labor-days');
+    if (!ldEl) throw new Error('renderCorePeople: нет #labor-days');
+    ldEl.textContent = fmtTick(state.people * getLaborEff());
+}
+
+// v8.2: renderCoreResources — оркестратор (v7.0: 39 строк → 4 подфункции)
+function renderCoreResources(food, noTick) { // v12.150: noTick (renderCoreTick)
+    renderCoreScience();
+    renderCoreEquipment();
+    renderCoreMeta(noTick); // v12.150: noTick в цепочку
+}
+// v12.110: renderCoreScience — дробный сток fmtTick (was fmtFloor: остаток <1 скрывался)
+function renderCoreScience() {
+    const sciEl = document.getElementById('science');
+    if (!sciEl) throw new Error('renderCoreScience: нет #science'); // v9.3: явный (CODING_RULES 12)
+    sciEl.textContent = fmtTick(state.science); // v12.110 (ui-science-stock-fmt): дробный сток (tickScience += rate — дробный, паттерн v12.106 td-v-sci)
+}
+// v11.12: renderCoreRoles УБРАН — узлы #priests/#woodworkers закомментированы в index.html
+// (v1.8 B19: роли = доля труда в ползунках, статик-значения, не данные) — мёртвый код.
+// v8.2: renderCoreEquipment — оснащённость (v5.2 B24: eq = consumed/people, 0→100%)
+function renderCoreEquipment() {
+    const eq = stickConsumption() / Math.max(1, state.people);
+    const eqPct = Math.round(pct(eq * 100, 100)); // v11.48: pct — единая точка (refactor-pct-dup)
+    const stEl = document.getElementById('stickTicks');
+    if (!stEl) throw new Error('renderCoreEquipment: нет #stickTicks'); // v9.3: явный (CODING_RULES 12)
+    stEl.textContent = eqPct + '%';
+    const eqFill = document.getElementById('eq-fill');
+    if (!eqFill) throw new Error('renderCoreEquipment: нет #eq-fill'); // v9.3: явный (CODING_RULES 12)
+    eqFill.style.width = eqPct + '%';
+    // v12.92 (bug-donut-static): eq-0 — тонкая пульсирующая линия при 0% (не мёртвая полоса)
+    eqFill.classList.toggle('eq-0', eqPct <= 0);
+}
+// v8.2: renderCoreMeta — оркестратор (v11.4: 12→4 строки, 3 подфункции)
+function renderCoreMeta(noTick) { // v12.150: noTick в цепочку
+    renderCorePrestige();
+    renderCoreTick(noTick); // v12.150: noTick (было: undefined → stale pos-бейдж)
+    renderCoreVersion();
+}
+// v11.4: renderCorePrestige — ×mult (N=n)
+function renderCorePrestige() {
+    const prEl = document.getElementById('prestige');
+    if (!prEl) throw new Error('renderCorePrestige: нет #prestige'); // v9.3: явный (CODING_RULES 12)
+    prEl.textContent = '×' + fmtMult(prestigeMult()) + ' (N=' + (state.prestige||0) + ')'; // v11.64: fmtMult
+}
+// v11.4: renderCoreTick — номер тика + Δ-бейдж (v12.148 ui-tick-delta-signals, паттерн renderCorePeople):
+// #tick = tdDeltaCell (Δ=1 pos-бейдж — сигнал тика v11.19, noTick → ''), номер тика = state.tick (fmtTick).
+function renderCoreTick(noTick) {
+    const tickEl = document.getElementById('tick');
+    if (!tickEl) throw new Error('renderCoreTick: нет #tick'); // v9.3: явный (CODING_RULES 12)
+    tdDeltaCell('tick', 1, CONFIG.UI.EPSILON, true, 'st-delta', noTick);
+    tickEl.textContent = fmtTick(state.tick); // v11.19: signal = className (pos), text = номер тика (паттерн tickdelta_signals T1: '5' + st-delta pos)
+}
+// v11.4: renderCoreVersion — версия: title + #version (одна точка, v0.66: CONFIG.VERSION)
+// v11.72 (refactor-coreversion-title): title — через setTitle (pattern CODING_RULES 12:
+// все DOM-доступы core.js — throw; document в browser всегда есть, но консистентность важнее).
+function setTitle(txt) {
+    if (typeof document === 'undefined') {
+        throw new Error('setTitle: нет document');
+    }
+    document.title = txt;
+}
+function renderCoreVersion() {
+    const txt = 'Society ' + CONFIG.VERSION;
+    setTitle(txt);
+    const verEl = document.getElementById('version');
+    if (!verEl) throw new Error('renderCoreVersion: нет #version');
+    verEl.textContent = txt;
+}

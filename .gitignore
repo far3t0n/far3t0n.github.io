@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+society/tasks/
+society/logs/
+society/CODING_RULES.md
+society/compact_context.py
+society/p4.js
+society/package.json
+society/package-lock.json
+society/scripts/
+society/test_browser_local.py
+society/test_*.py

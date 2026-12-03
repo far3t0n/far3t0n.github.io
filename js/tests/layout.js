@@ -1,0 +1,77 @@
+// v3.0 (B22): 2-col desktop layout — CSS asserts (headless, UI-only)
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..', '..');
+let failures = 0;
+function check(name, cond) {
+    console.log((cond ? 'PASS' : 'FAIL') + '  ' + name);
+    if (!cond) failures++;
+}
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const cfg = fs.readFileSync(path.join(root, 'js/config.js'), 'utf8');
+
+check('v3.21: CONFIG.VERSION = v3.21', cfg.includes("VERSION: 'v3.21'"));
+check('v3.21: title v3.21', html.includes('<title>Society v3.21</title>'));
+// media query 720px — 2-col desktop
+check('v3.0: CSS @media (min-width: 720px)', html.includes('@media (min-width: 720px)'));
+check('v3.0: CSS .main-grid flex', html.includes('.main-grid { display: flex; flex-wrap: wrap;'));
+check('v3.0: CSS .col-l', html.includes('.col-l { flex: 1 1 0;'));
+check('v3.0: CSS .col-r', html.includes('.col-r { flex: 0 0 240px; }'));
+// structure: main-grid wraps col-l + col-r
+const body = html.slice(html.indexOf('<body>'));
+const mg = body.indexOf('main-grid');
+const cl = body.indexOf('col-l');
+const cr = body.indexOf('col-r');
+check('v3.0: body order main-grid < col-l < col-r', mg < cl && cl < cr);
+// div balance
+const opens = (html.match(/<div\b/g) || []).length;
+const closes = (html.match(/<\/div>/g) || []).length;
+check('v3.0: div balance ' + opens + '/' + closes, opens === closes);
+// all key elements present
+for (const id of ['hex-grid','donut','stats','tick-delta','tick-progress','sliders','event-log','progress-section','buttons','version']) {
+    check('v3.0: element #' + id, html.includes('id="' + id + '"') || html.includes('class="' + id + '"'));
+}
+// v3.6 (B23): balans — gorizontalnaya liniya
+check('v3.6: element #balance', html.includes('id="balance"'));
+check('v3.6: CSS #balance .bl-scale', html.includes('#balance .bl-scale'));
+check('v3.6: CSS #balance .bl-marker', html.includes('#balance .bl-marker'));
+check('v3.6: CSS #balance .bl-deficit', html.includes('#balance .bl-deficit'));
+check('v3.6: CSS #balance .bl-surplus', html.includes('#balance .bl-surplus'));
+check('v3.6: CSS #balance .bl-center', html.includes('#balance .bl-center'));
+// v3.8 (B28): кнопки +1/−1 disabled — CSS
+check('v3.8: CSS .sl-btn:disabled', html.includes('.sl-btn:disabled'));
+// v3.18: net=0 / population Δ=0 — explicit zero class (readability)
+check('v3.18: CSS .td-net.zero (net=0 серый)', html.includes('.tick-delta .td-row.td-net.zero { color: #666; }'));
+check('v3.18: CSS .td-row.zero (Δ=0 dimmer)', html.includes('.tick-delta .td-row.zero { opacity: 0.6; }'));
+check('v3.18: ui.js netCls (zero class)', require('fs').readFileSync('js/ui.js','utf8').includes("netCls = net > 0 ? 'pos' : (net < 0 ? 'neg' : 'zero')"));
+
+// v3.20 (global-UI): core-статы добыча/потребление/net/инструменты — закомментированы в HTML
+// (дубль тик-панели: ставки ед./тик, мут еда+палки). Тик-панель = что произошло (сердце);
+// core = сток (люди/эффективность/человеко-дни/наука/палки/перерождение/тик).
+check('v3.20: HTML core-статы добыча/потребление/net/инструменты закомментированы (нет active id="produced")',
+    !html.includes('<span class="stat-value green" id="produced"'));
+check('v3.20: HTML core-статы net закомментирован (нет active id="net")',
+    !html.includes('<span class="stat-value green" id="net"'));
+check('v3.20: HTML core-статы инструменты закомментированы (нет active id="tools")',
+    !html.includes('<span class="stat-value orange" id="tools"'));
+const ui20 = require('fs').readFileSync('js/ui.js', 'utf8');
+check('v3.20: ui.js guards produced/consumption/tools (null-safe)',
+    ui20.includes('const prodEl = document.getElementById(\'produced\');') &&
+    ui20.includes('if (prodEl) prodEl.textContent') &&
+    ui20.includes('const toolsEl = document.getElementById(\'tools\');'));
+
+// v3.21 (global-UI): Δ — только дельты (🔬/👥) в тик-панели; еда/потребление/net — чистые
+// значения (Δ+0 = дубль, шум). renderNet — мёртвый (net только в тик-панели).
+const ui21 = require('fs').readFileSync('js/ui.js', 'utf8');
+check('v3.21: tdDeltaRows — добыча/потребление/net БЕЗ delta() (чистые значения)',
+    !ui21.includes('fmtTick(food.produced) + delta(') &&
+    !ui21.includes('fmtTick(food.consumption) + delta(') &&
+    !ui21.includes('fmtTick(net) + delta('));
+check('v3.21: tdDeltaRows — Δ остаётся у населения (d.people)',
+    ui21.includes('state.people + delta(d.people)'));
+check('v3.21: d — только sci/people (нет produced/consumption/net дельт)',
+    !ui21.includes('produced: food.produced - lastTick.produced') &&
+    !ui21.includes('net: food.netSurplus - lastTick.net'));
+check('v3.21: renderNet закомментирован (id=net только в тик-панели)',
+    ui21.includes('// function renderNet(food) {'));
+
+process.exit(failures ? 1 : 0);

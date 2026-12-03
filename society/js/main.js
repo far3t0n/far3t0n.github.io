@@ -1,0 +1,72 @@
+// v0.87: tick-flash/tick-pulse — из gameTick (UI-only, в конце, после updateUI).
+// Было отдельный второй 1000ms-таймер — дрейфовал от таймера gameTick:
+// flash/pulse сдвигались от реального тика (чувствование тика = мигание В МОМЕНТ тика).
+// v9.1 (refactor-tickflash): pulse — единая точка remove→reflow→add (было 9 дублей в tickFlash).
+// reflow (void offsetWidth) перезапускает CSS-анимацию: без него pulse не мигает повторно.
+function pulse(el, cls) {
+    // v11.8: guard-silence → throw (CODING_RULES 12) — все вызовы с конкретными id, есть в index.html
+    if (!el) throw new Error('pulse: нет el');
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+}
+function flashTickPanel() {
+    // v3.11 (B25): flash на обёртке #tick-panel (строки мигают, страница не дёргается)
+    const el = document.getElementById('tick-delta');
+    // v11.9: if(!el) return → throw (CODING_RULES 12) — узел статичен в index.html
+    if (!el) throw new Error('flashTickPanel: нет #tick-delta');
+    pulse(el, 'tick-flash');
+    // v0.97: pulse на каждую строку (td-row) — строки мигают в момент тика
+    el.querySelectorAll('.td-row').forEach(r => pulse(r, 'tick-pulse'));
+    // v6.2/v6.6 (global-UI): pulse на Δ-значения (что произошло за тик)
+    for (const id of ['td-d-net', 'td-d-people', 'td-d-produced', 'td-d-consumption', 'td-d-sci']) {
+        pulse(el.querySelector('#' + id), 'tick-pulse');
+    }
+}
+function flashExternals() {
+    // v2.0: hex 🏠 — мигает в момент тика (дом = деревня живёт)
+    // v11.43: getElementById -> throw (CODING_RULES 12)
+    // v12.37 (refactor-flashexternals-table): 4×(getId+throw+pulse) → таблица (CODING_RULES 3)
+    const TARGETS = [
+        ['tick', 'tick-pulse'],
+        ['hex-home', 'tick-pulse'],
+        ['people-d', 'tick-pulse'],
+        // v12.132 (bug-donut-static-P0): donut/eq-fill — мигают В МОМЕНТ тика (в покое
+        // dd-still/eq-0 pulse — idle-пульс; tick-pulse — удар тика, reflow-restart паттерн pulse()).
+        ['donut', 'tick-pulse'],
+        ['eq-fill', 'eq-pulse-tick'],
+        ['balance', 'bl-flash'],
+    ];
+    for (const [id, cls] of TARGETS) {
+        const el = document.getElementById(id);
+        if (!el) throw new Error('flashExternals: нет #' + id);
+        pulse(el, cls);
+    }
+}
+function flashTickBar() {
+    // v2.8: tick-bar — вспышка в момент тика (bar = чувство, как проходит тик)
+    // v5.8 (global-UI): tick-sync — CSS-анимация (1s infinite) и setInterval (1000ms) дрейфуют:
+    // полоса заканчивается ДО/ПОСЛЕ фактического тика. Fix: reflow-restart —
+    // анимация ВСЕГДА начинается с тика, заканчивается на следующем. UI-only, математика 1:1.
+    // v11.43: guard-silence -> throw (CODING_RULES 12) - uzel statichen v index.html
+    const b = document.querySelector('#tick-progress .tick-bar');
+    if (!b) throw new Error('flashTickBar: нет #tick-progress .tick-bar');
+    pulse(b, 'tick-pulse'); pulse(b, 'tick-sync');
+}
+// v11.11: tickFlash 28→оркестратор 3 подфункции (flashTickPanel/flashExternals/flashTickBar)
+function tickFlash() {
+    // v11.43: getElementById -> throw (CODING_RULES 12)
+    const panel = document.getElementById('tick-panel');
+    if (!panel) throw new Error('tickFlash: нет #tick-panel');
+    pulse(panel, 'tick-flash');
+    flashTickPanel();
+    flashExternals();
+    flashTickBar();
+}
+
+// INIT
+// v3.15: updateUI() DO intervala — tika paneli na starte bylo pustoe (stale placeholder
+// <div class="td-row1">🔬 +0 sci</div> v index.html: renderTickDelta zovyos' tolko v
+// pervom gameTick cherez 1s — pervaia sekunda = proshlyi kontent, ne nulyovoe sostoyanie).
+updateUI();
+setInterval(gameTick, CONFIG.TICK_MS); // v11.64: 1000 → CONFIG.TICK_MS

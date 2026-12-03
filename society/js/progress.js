@@ -1,0 +1,46 @@
+// PROGRESS (v0.69) — progress-видимость (research idle-design-v0.27.md, кандидат #2).
+// CC-style: Legacy-бар "до следующего апгрейда". Дешёвая доработка (ui.js),
+// не ломает баланс. Кнопки уже показывают цену; сейчас добавляем PROGRESS:
+//   - progress-бар (width % science/cost) + % под каждым science-кнопкой
+//   - "почти готово" (>=90%) — визуальный cue, что клик вот-вот станет возможным
+// Поведение 1:1: только UI (progress-бары + %), баланс не трогать.
+// v0.68: nextTarget() — единая точка "ближайший science-sink" (было в renderHint —
+// дублирование логики выбора). renderHint + renderProgress используют одну точку.
+
+// Ближайший science-sink (lit/yld/terr), отсортированный по цене.
+// Возвращает { name, cost, maxed, buy } или null (все maxed).
+function nextTarget() {
+    const options = [];
+    if (!(state.literacyLevel >= CONFIG.LIT.MAX_LEVEL)) {
+        options.push({ name: '📚 грамотность', cost: literacyCost(state.literacyLevel), maxed: false, buy: buyLiteracy });
+    }
+    if (!(state.yieldLevel >= CONFIG.YLD.MAX_LEVEL)) {
+        options.push({ name: '🌾 урожайность', cost: yieldCost(state.yieldLevel), maxed: false, buy: buyYield });
+    }
+    if (!(state.territoryLevel >= CONFIG.TERR.MAX_LEVEL)) {
+        options.push({ name: '🌍 территория', cost: territoryCost(state.territoryLevel), maxed: false, buy: expandTerritory });
+    }
+    if (options.length === 0) return null;
+    options.sort((a, b) => a.cost - b.cost);
+    return options[0];
+}
+
+// Progress-бар: label (nextTarget, единая точка) + width % + % текст. "почти готово" при >=90%.
+// v0.69: label — из nextTarget() (было hardcoded "До следующего апгрейда" — не называл цель).
+// v11.28 / v12.109 (refactor-progress-inline): guard-throw (CODING_RULES 12) + ≤12 строк.
+function progressEl(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error('renderProgress: нет #' + id);
+    return el;
+}
+
+function renderProgress() {
+    const next = nextTarget();
+    progressEl('progress-label').textContent = next ? 'До ' + next.name : 'Апгрейды';
+    const fill = next ? pct(state.science, next.cost) : 0; // v11.48: pct — единая точка (formatters.js)
+    progressEl('progress-bar').style.width = fill + '%';
+    if (!next) { progressEl('progress-pct').textContent = 'макс'; return; } // все maxed — бар пуст
+    const almost = fill >= CONFIG.UI.ALMOST_PCT;
+    progressEl('progress-pct').textContent = (almost ? '⚡ ' : '') + fmtFloor(fill) + '%';
+    progressEl('progress-pct').style.color = almost ? CONFIG.UI.COLOR_ACCENT : CONFIG.UI.COLOR_DIM;
+}
