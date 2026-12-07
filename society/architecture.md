@@ -1,0 +1,104 @@
+# Society — Архитектура
+
+## Обзор
+Браузерная игра "Society" (деревня, неолит, emergent behavior).
+- **Версия:** v12.263 (единая точка: js/config.js VERSION)
+- **Последнее обновление:** 2026-12-07
+- **JS-файлы:** 19 (production), 176 (tests)
+- **Тесты:** 3533+ PASS (node js/tests/run-all.js)
+- **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
+
+## Модульная структура
+
+### Core (ядро игры)
+- **js/config.js** — единая точка конфигурации: VERSION, SAVE_KEY, SCI, PRESTIGE, LIT/YLD/TERR, UI
+- **js/state.js** — состояние игры: state, DEFAULT_STATE, computeFood(), scienceRate(), saveState/loadState/sanitizeState
+- **js/game.js** — игровой цикл: gameTick() → tickFood() → tickScience() → clampRoles()
+- **js/formatters.js** — форматирование: fmtTick, fmtSigned, fmtMult, fmtNet, fmtFloor, pct()
+
+### UI (рендеринг)
+- **js/core.js** — renderCore(): люди, ресурсы, наука, оборудование, метаданные
+- **js/tickdelta.js** — renderTickDelta(): таблица Δ за тик (TD_ROWS: tick, produced, consumption, net, sci, people)
+- **js/ui.js** — updateUI() оркестратор (UI_SECTIONS), renderDonut(), renderBalance(), renderLog()
+- **js/sliders.js** — слайдеры распределения labor: sliderSpecs(), laborTotal(), setSlider()
+- **js/buttons.js** — renderUpgradeButtons(): кнопки апгрейдов (UPGRADES таблица)
+
+### Actions (действия)
+- **js/actions.js** — payScience(), sciCost() (единая формула стоимости), buyLiteracy()
+- **js/foodcap.js, territory.js** — покупка апгрейдов (buyYield, expandTerritory)
+- **js/prestige.js** — перерождение: doPrestige(), prestigeMult(), prestigeInfo()
+- **js/hint.js, progress.js** — подсказки и прогресс-бар (nextTarget() — единая точка)
+
+### Utilities
+- **js/main.js** — точка входа: setInterval, tickFlash() (пульс UI в момент тика)
+- **js/tick-cycle.js** — визуализация цикла тика (часы с дугей)
+- **js/icons.js** — inline SVG иконки (массив path-доменов)
+- **js/stick.js** — палки (stickProduction/stickConsumption/stickBonusLabor — derived)
+
+## Ключевые контракты
+
+### 1. Контракт тика (gameTick)
+gameTick():
+- state.tick++
+- food = computeFood() — единая точка surplus-математики
+- killDeficit(food) — голод → смерть (floor(deficit))
+- applyGrowth(food) — рост при net>0 (integer people)
+- tickScience() — 1%×p + жрецы×1×M
+- clampRoles() — ограничение ролей по people
+
+### 2. DOM-рендер (renderTickDelta)
+Каждый тик обновляет:
+- #tick-panel — таблица Δ (td-d-produced, td-d-consumption, td-d-net, td-d-sci, td-d-people)
+- #donut — круговая диаграмма (conic-gradient)
+- #event-log — лог событий (logMsg, [tick]-префикс)
+- #sliders — слайдеры labor (food/wood/sci)
+- #buttons — кнопки апгрейдов
+
+### 3. Save/Load
+- **Ключ:** society_save_v{major} (SAVE_KEY() в config.js)
+- **Формат:** JSON, sanitizeState() → whitelist keys
+- **Контракт:** round-trip identity (save → load → snapshot == state)
+
+## Тестовое покрытие
+
+### Структура тестов
+- **js/tests/run-all.js** — запуск всех тестов (files array)
+- **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
+- **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
+- **js/tests/*.js** — 176 тестовых файлов (unit, boundary, integration)
+
+### Типы тестов
+- **Unit** — чистые функции (computeFood, sciCost, fmtTick)
+- **Boundary** — edge-случаи (0, Infinity, NaN, дробные, float64 overflow)
+- **Integration** — оркестрация (gameTick pipeline, DOM-рендер)
+- **Regression** — классические сценарии (рост, голод, апгрейды)
+
+## Паттерны кода
+
+### 1. Единая точка (CODING_RULES 3)
+- CONFIG.VERSION — версионирование
+- CONFIG.UI.EPSILON — floating-point epsilon
+- sciCost() — единая формула стоимости апгрейдов
+- computeFood() — единая точка surplus-математики
+
+### 2. Guard-throw (CODING_RULES 12)
+- function renderCorePeople(): if (!el) throw new Error('renderCore: нет #people')
+- Явная ошибка при отсутствии DOM-ноды
+
+### 3. Reflow-restart (pulse паттерн)
+- el.classList.remove(cls)
+- void el.offsetWidth (reflow)
+- el.classList.add(cls)
+
+## История версионирования
+- **v0.x** — базовая механика (tick, food, people)
+- **v11.x** — рефакторинг (formatters, guard-throw, единая точка)
+- **v12.x** — тесты (3533+ PASS, boundary, integration, regression)
+
+## Ограничения
+- **Запрещено:** новые механики, сущности, геймдизайн (баланс, формулы)
+- **Разрешено:** refactor, tests, optimization, documentation
+- **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
+
+---
+*Документация обновлена: 2026-12-07 (v12.263)*
