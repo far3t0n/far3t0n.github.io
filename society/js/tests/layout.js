@@ -262,7 +262,7 @@ check('v11.96+v12.187: UPGRADES таблица + renderUpgradeButtons (3 дуб�
 
 
 // v9.2 (refactor-sliders): renderSliders (88) → 3 функции + оркестратор
-const slidersJs = fs.readFileSync(path.join(root, 'js/sliders.js'),'utf8');
+const slidersJs = ['slider-cache.js','slider-render.js','slider-input.js','sliders.js'].map(f => fs.readFileSync(path.join(root, 'js', f),'utf8')).join('\n');
 check('v9.2: sliders.js initSliders на месте', slidersJs.includes('function initSliders(el)'));
 check('v9.2: sliders.js syncSliderMaxVals на месте', slidersJs.includes('function syncSliderMaxVals()'));
 check('v9.2: sliders.js syncSliderBtns на месте', slidersJs.includes('function syncSliderBtns()'));
@@ -284,7 +284,7 @@ check('v11.5: tdDeltaCell throw + renderTickDelta throw (tick-panel)', ui93.incl
 check('v9.3: set() throw на missing id', ui93.includes("throw new Error('set: нет #' + id)"));
 check('v9.3: renderTickDeltaFood throw ×3 (bars)', ui93.includes("throw new Error('renderTickDeltaBars: нет #td-' + rowId + '-fill')"));
 check('v9.3+v11.19: renderTickDeltaScience throw #td-sci-fill (td-d-tick → renderTickDeltaTick)', ui93.includes("throw new Error('renderTickDeltaBars: нет #td-' + rowId + '-fill')") && !ui93.includes("renderTickDeltaScience"));
-check('v9.3: rowCls throw на missing row', ui93.includes("throw new Error('renderTickDeltaPanel: нет ' + sel)"));
+check('v9.3: rowCls throw на missing row', ui93.includes("throw new Error('renderTickDeltaPanel: нет #tick-delta .'"));
 check('v9.3: renderLog throw на missing #event-log', ui93.includes("throw new Error('renderLog: нет #event-log')"));
 check('v9.3: renderHint throw на missing #hint', ui93.includes("throw new Error('renderHint: нет #'"));
 // v11.12: v9.3-тест renderCoreRoles guards — инвертирован (функция удалена, узлы commented в HTML)
@@ -302,7 +302,7 @@ const uiJs104 = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
 check('v11.47: noTickRender УБРАН (state.js + ui.js + core.js + tickdelta.js; v11.59) — tdDeltaCell явный параметр', !stateJs104.includes('noTickRender') && !uiJs104.match(/^(let|var|const) noTickRender/m) && !fs.readFileSync(path.join(root, 'js/core.js'),'utf8').match(/^(let|var|const) noTickRender/m) && !fs.readFileSync(path.join(root, 'js/tickdelta.js'),'utf8').match(/^(let|var|const) noTickRender/m));
 
 // v10.5 (bug-syncslider-values): syncSliderValues удалён (дубль syncSliderMaxVals)
-const slidersJs105 = fs.readFileSync(path.join(root, 'js/sliders.js'), 'utf8');
+const slidersJs105 = ['slider-cache.js','slider-render.js','slider-input.js','sliders.js'].map(f => fs.readFileSync(path.join(root, 'js', f),'utf8')).join('\n');
 check('v10.5: syncSliderValues НЕ в sliders.js (дубль syncSliderMaxVals)', !slidersJs105.includes('function syncSliderValues'));
 check('v10.5: setSlider НЕ вызывает syncSliderValues', !slidersJs105.match(/setSlider[sS]*?syncSliderValues/));
 
@@ -335,7 +335,7 @@ check('v11.4: CSS .hex clip-path hexagon (селектор жив)', html.includ
 
 // v12.381 (refactor-sliders-audit): foodUsed(labor, cap) УДАЛЁН из sliders.js (мёртвый код) —
 // строковые проверки v11.25/v11.27 на foodUsed-цепочку заменены на проверку отсутствия.
-const slidersJs1125 = fs.readFileSync(path.join(root, 'js/sliders.js'), 'utf8');
+const slidersJs1125 = ['slider-cache.js','slider-render.js','slider-input.js','sliders.js'].map(f => fs.readFileSync(path.join(root, 'js', f),'utf8')).join('\n');
 check('v12.381: foodUsed(labor, cap) УДАЛЁН из sliders.js (dead code, CODING_RULES 11)', !slidersJs1125.includes('function foodUsed('));
 check('v12.381: sliderFoodVal 3-arg (foodUsedAmt мёртвый аргумент удалён)', slidersJs1125.includes('function sliderFoodVal(pinned, labor, foodMax)'));
 check('v12.381: sliderSpecs не строит foodUsedAmt (dead chain удалена, код без foodUsedAmt)', !slidersJs1125.split('\n').filter(l => !l.trim().startsWith('//')).some(l => l.includes('foodUsedAmt')));
