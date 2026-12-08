@@ -2,10 +2,10 @@
 
 ## Обзор
 Браузерная игра "Society" (деревня, неолит, emergent behavior).
-- **Версия:** v12.340 (единая точка: js/config.js VERSION)
+- **Версия:** v12.358 (единая точка: js/config.js VERSION)
 - **Последнее обновление:** 2026-12-08
-- **JS-файлы:** 19 (production), 234 (tests)
-- **Тесты:** 4554 PASS (node js/tests/run-all.js)
+- **JS-файлы:** 19 (production), 243 (tests)
+- **Тесты:** 4766 PASS (node js/tests/run-all.js)
 - **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
 
 ## Модульная структура
@@ -17,7 +17,7 @@
 - **js/formatters.js** — форматирование: fmtTick, fmtSigned, fmtMult, fmtNet, fmtFloor, pct()
 
 ### UI (рендеринг)
-- **js/core.js** — renderCore(): люди, ресурсы, наука, оборудование, метаданные
+- **js/core.js** — renderCore(): люди, ресурсы, наука, оборудование, метаданные (coreEls() кэш DOM)
 - **js/tickdelta.js** — renderTickDelta(): таблица Δ за тик (TD_ROWS: tick, produced, consumption, net, sci, people)
 - **js/ui.js** — updateUI() оркестратор (UI_SECTIONS), renderDonut(), renderBalance(), renderLog()
 - **js/sliders.js** — слайдеры распределения labor: sliderSpecs(), laborTotal(), setSlider()
@@ -65,7 +65,7 @@ gameTick():
 - **js/tests/run-all.js** — запуск всех тестов (files array)
 - **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
 - **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
-- **js/tests/*.js** — 234 тестовых файлов (unit, boundary, integration)
+- **js/tests/*.js** — 243 тестовых файлов (unit, boundary, integration)
 
 ### Типы тестов
 - **Unit** — чистые функции (computeFood, sciCost, fmtTick)
@@ -82,8 +82,9 @@ gameTick():
 - computeFood() — единая точка surplus-математики
 
 ### 2. Guard-throw (CODING_RULES 12)
-- function renderCorePeople(): if (!el) throw new Error('renderCore: нет #people')
-- Явная ошибка при отсутствии DOM-ноды
+- function coreEls(): if (!people) throw new Error('coreEls: нет #people') — кэш DOM с явной ошибкой
+- function renderCoreScience(): if (!sciEl) throw new Error('renderCoreScience: нет #science')
+- Явная ошибка при отсутствии DOM-ноды (CODING_RULES 12)
 
 ### 3. Reflow-restart (pulse паттерн)
 - el.classList.remove(cls)
@@ -101,4 +102,4 @@ gameTick():
 - **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
 
 ---
-*Документация обновлена: 2026-12-08 (v12.338)*
+*Документация обновлена: 2026-12-08 (v12.358)*
