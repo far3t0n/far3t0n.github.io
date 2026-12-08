@@ -108,6 +108,8 @@ const files = ['smoke.js','hintcap_boundary.js','sim.js','sliders.js','sliders_b
 'test_render_tickdelta_contract.js',
 // v12.238 (test-gameflow-orchestration-boundary): gameTick/tickFood/tickScience/clampRoles integration G1-G5/T1-T4/S1-S5/C1-C5/P1-P3/I1-I3
 'gameflow_orchestration_boundary.js',
+// v12.480 (test-gametick-orchestration-boundary): gameTick() orchestration GT1-GT12 (tick increment, порядок, save/UI/flash, noTick, lastTick, idempotent)
+'gametick_orchestration_boundary.js',
 // v12.239 (test-bindsliderlisteners-boundary): bindSliderListeners() happy-path B1-B12 (pin/input/up/dn clicks)
 'bindsliderlisteners_boundary.js',
 // v12.240 (test-labortotal-boundary): laborTotal() direct unit boundary B1-B12 (0 direct-покрытия до этой таски)
@@ -150,6 +152,8 @@ const files = ['smoke.js','hintcap_boundary.js','sim.js','sliders.js','sliders_b
 'growthpertick_edge_boundary.js', 'config_constants_boundary.js',
 // v12.334 (test-growthpertick-identity): growthPerTick() identity-тесты G1-G12 (formula/identity/purity/monotonicity)
 'growthpertick_identity.js',
+// v12.479 (test-growthpertext-boundary): growthPerTick() G1-G10 boundary (0/malый/net±cap/NaN/отриц/idempotent/purity)
+'growthpertext_boundary.js',
 // v12.278 (test-scicelpercap-boundary): CONFIG.SCI.PER_CAP edge-случаи B1-B12
 'scicelpercap_boundary.js',
 // v12.271 (test-coreels-cache-boundary): coreEls() ленивый кэш — E1-E10 (cache lifecycle/throw/stability)
@@ -289,7 +293,13 @@ const files = ['smoke.js','hintcap_boundary.js','sim.js','sliders.js','sliders_b
 // v12.468 (test-gametick-runsci-save-boundary): gameTick → saveState содержит НАКОПЛЕННЫЙ runSci R1-R6 (gross science за run; prestige-множитель; wall; round-trip точный)
 'test_gametick_runsci_save_boundary.js',
 // v12.469 (test-getcachedbarel-boundary): getCachedBarEl() + barDomCache + invalidateTickDeltaBarsCache C1-C14 (0 прямых unit-тестов, gap v12.416 DOM-кэш tickdelta)
-'getcachedbarel_boundary.js','renderhint_branch_gate_boundary.js','clampprestige_boundary.js']
+'getcachedbarel_boundary.js','renderhint_branch_gate_boundary.js','clampprestige_boundary.js',
+// v12.486 (task 025): CONFIG.TICK_CYCLE.DASH_LEN — единая точка магического числа 565 (T1-T8)
+'tickcycle-dashlen-config-boundary.js',
+// v12.478 (test-tdrows-table-boundary): TD_ROWS таблица-контракт T1-T11 (порядок↔id↔Δ-id 1:1, bar/signed/posOnly/rate согласованность)
+'tdrows_table_boundary.js',
+// v12.96 (task 028): deltaObject(s, lt) — чистая функция Δ-объекта (T1-T6: identical/positive/negative/zero/no-mutate/float)
+'delta_object_boundary.js'];
 let pass = 0, fail = 0, failedFiles = [];
 
 for (const f of files) {
