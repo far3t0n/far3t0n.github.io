@@ -7,6 +7,20 @@
 // Pin-семантика (таска): pinned ползунок не меняется; остальные делят остаток поровну.
 // Авто-распределение: перемещение одного ползунка уменьшает другой поровну.
 
+// v12.491 (task 001, шаг 2/6): foodWorkers — ЕДИНАЯ точка расчёта food-доли труда.
+// food = labor - ww - pr (pinned-резерв); clamp в setSlider не трогает foodWorkers.
+// computeFood (production) использует foodWorkers → starvation при food < people (шаг 5/6, task 002).
+function foodLabor() {
+    return Math.max(0, laborTotal() - state.woodWorkers - state.priests);
+}
+
+// v12.492 (task 002, шаг 1/5): deficit — ЕДИНАЯ точка расчёта нехватки еды.
+// deficit = consumption - floor(produced). Если > 0 — люди умирают (killDeficit).
+// Используется в UI (tickdelta, balance) и в killDeficit (game.js).
+function computeFoodDeficit(food) {
+    return Math.max(0, food.consumption - Math.floor(food.produced));
+}
+
 function laborTotal() {
     return state.people * getLaborEff();
 }

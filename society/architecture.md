@@ -2,10 +2,10 @@
 
 ## Обзор
 Браузерная игра "Society" (деревня, неолит, emergent behavior).
-- **Версия:** v12.485 (единая точка: js/config.js VERSION)
+- **Версия:** v12.501 (единая точка: js/config.js VERSION)
 - **Последнее обновление:** 2026-12-08
-- **JS-файлы:** 18 (production), 303 (tests)
-- **Тесты:** 5768 PASS (node js/tests/run-all.js)
+- **JS-файлы:** 18 (production), 305 (tests)
+- **Тесты:** 5831 PASS (node js/tests/run-all.js)
 - **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
 
 ## Модульная структура
@@ -64,7 +64,7 @@ gameTick():
 - **js/tests/run-all.js** — запуск всех тестов (files array)
 - **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
 - **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
-- **js/tests/*.js** — 303 тестовых файлов (unit, boundary, integration)
+- **js/tests/*.js** — 305 тестовых файлов (unit, boundary, integration)
 
 ### Типы тестов
 - **Unit** — чистые функции (computeFood, sciCost, fmtTick)
@@ -93,13 +93,29 @@ gameTick():
 ## История версионирования
 - **v0.x** — базовая механика (tick, food, people)
 - **v11.x** — рефакторинг (formatters, guard-throw, единая точка)
-- **v12.x** — тесты (5768 PASS, boundary, integration, regression)
+- **v12.x** — тесты (5831 PASS, boundary, integration, regression)
 - **v12.480** — optimize foodCapSlots cache (task 012)
 - **v12.481** — refactor-renderSliders-split: ensureSliderRoot extracted (task 013)
 - **v12.482** — test-scicelpercap-boundary (task 015) + test-upgradebuttons-boundary (task 017)
 - **v12.483** — test-donutwoodpct-boundary (task 018)
 - **v12.484** — test-gametick-orchestration-boundary GT1-GT12 (task 021)
 - **v12.485** — test-clamproles-boundary T8-T10 (task 023)
+- **v12.486** — CONFIG.TICK_CYCLE.DASH_LEN=565, tick-cycle.js literals→CONFIG (task 025)
+- **v12.487** — test sliderFoodVal boundary F5-F6 (task 026, pin asymmetry)
+- **v12.488** — test-tdrows-table-boundary TD_ROWS T1-T11
+- **v12.489** — deltaObject() — единая точка Δ-вычислений (task 028)
+- **v12.490** — blNums() inline pos/neg → classifyValue (task 029, CODING_RULES 3)
+- **v12.491** — foodWorkers в DEFAULT_STATE + foodLabor() единая точка (task 001 step 2)
+- **v12.492** — computeFoodDeficit() единая точка deficit, killDeficit использует (task 002)
+- **v12.493** — scienceRate() = priests×PRIEST_MULT×prestigeMult() (task 004)
+- **v12.494** — applyGrowth cap-check + 18 boundary tests (task 005); cleanup orphan task files (task 013)
+- **v12.495** — DOM-cache hint.js + progress.js: HINT_ELS, PROGRESS_ELS, hintEl()/progressEl() helpers, invalidateHintEls()/invalidateProgressEls() (task 015)
+- **v12.496** — cleanup: root scripts → scripts/ (9 temp .py files), orphan task copies → done/, .gitignore /*.md (task 016)
+- **v12.497** — fix get_next_phase() in task_manager.py: in_progress → IMPLEMENT (was COMMIT) (task 019)
+- **v12.498** — cleanup root screenshots (48 PNG → screenshots/) (task 020)
+- **v12.499** — unit-тесты get_next_phase() (task 024)
+- **v12.500** — remove dead p4.js (task 027)
+- **v12.501** — TODO.md → ссылка на task_queue.json (task 028)
 
 ## Ограничения
 - **Запрещено:** новые механики, сущности, геймдизайн (баланс, формулы)
@@ -107,4 +123,4 @@ gameTick():
 - **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
 
 ---
-*Документация обновлена: 2026-12-08 (v12.485)*
+*Документация обновлена: 2026-12-08 (v12.501)*

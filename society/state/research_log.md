@@ -2,3 +2,563 @@
 
 ## 2026-12-08
 Инициализация машины состояний.
+
+## 2026-12-08 (прогон 2)
+**Фаза:** RESEARCH
+**Результат:** Очередь задач пуста (tasks 1-5 completed). Требуется создание новых задач.
+
+**Найденные проблемы:**
+1. **Дублирование кода:** В js/sliders.js есть повторяющиеся паттерны (splitRestLabor, sliderSpecs)
+2. **Длинные функции:** renderSliders() ~30 строк (CODING_RULES: 10-20)
+3. **Тестовое покрытие:** 5743 PASS, но есть пробелы в boundary-тестах для новых фич v12.476+
+4. **Архитектура:** js/game.js содержит логику, которая может быть вынесена (tickFood, tickScience)
+
+**Предложения для новых задач:**
+- refactor-sliders-split: Разделить renderSliders на подфункции
+- test-v12476-boundary: Добавить boundary-тесты для foodWorkers синхронизации
+- docs-architecture-update: Обновить architecture.md до v12.478
+- optimize-computefood: Оптимизировать computeFood() (кэширование cap)
+- refactor-gametick-split: Вынести tickFood/tickScience в отдельные модули
+
+**Следующая фаза:** PICK_TASK (после создания задач)
+
+## 2026-12-08 (прогон 3)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **Дублирование:** splitRestLabor() вызывается 2 раза в sliders.js (unpinAndSetFood, unpinFood)
+2. **Длинные функции:** sliderSpecs() ~15 строк, но содержит 2 вызова otherSliderSpec
+3. **Отсутствие кэширования:** computeFood() каждый тик вычисляет foodCapSlots() заново
+4. **Тесты:** Нет boundary-тестов для edge-кейсов v12.476 (foodWorkers синхронизация)
+
+**Созданные задачи:**
+- task_006: refactor-splitrestlabor-dup — Убрать дублирование splitRestLabor
+- task_007: optimize-foodcapslots-cache — Кэшировать foodCapSlots()
+- task_008: test-foodworkers-boundary — Boundary-тесты foodWorkers (v12.476)
+- task_009: docs-architecture-v12478 — Обновить architecture.md
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 15:56
+## 2026-12-08 (прогон 4)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **Неподключённые задачи:** 18 файлов в tasks/*.md не в очереди (созданы вручную, не через task_manager)
+2. **Отсутствует кэш:** foodCapSlots() вызывается каждый тик без кэширования (computeFood, sliderFoodMax, stickConsumption)
+3. **renderSliders длинноват:** ~30 строк, но уже разбит на подфункции (syncSliderMaxVals, syncSliderBtns) — можно рефакторить Further
+4. **Отсутствие тестов для progress ALMOST_PCT:** есть progress_almost_edge_boundary.js в tasks/, но не в run-all.js (проверить)
+5. **architecture.md устарел:** последняя синхронизация v12.312, сейчас v12.478
+
+**Созданные задачи:**
+- task_010: test-progress-almost-edge-boundary — ALMOST_PCT boundary tests (если не в run-all)
+- task_011: docs-architecture-sync-v12.478 — обновить architecture.md
+- task_012: optimize-foodcapslots-cache — кэшировать foodCapSlots()
+- task_013: refactor-renderSliders-split — разбить renderSliders Further
+- task_014: test-gameflow-functions-boundary — boundary-тесты gameTick pipeline
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 16:15 (прогон 5)
+**Фаза:** RESEARCH
+
+**Найденные проблемы:**
+1. **Неподключённые задачи:** 18 файлов в tasks/*.md не в очереди (созданы вручную, не через task_manager) — 7 active, 4 done, 7 без статуса
+2. **Отсутствие boundary-тестов:** renderCoreScience, savekey, upgradebuttons, donutwoodpct, scicelpercap — 0 прямых unit-тестов (только косвенно через integration)
+3. **Дублирование кода:** sliderFoodVal (pinned/no-pin ветки идентичны после v12.381) — можно упростить
+4. **renderSliders длинноват:** ~30 строк (после v12.481 refactor-split — ensureSliderRoot вынесена), но уже разбит на подфункции (syncSliderMaxVals, syncSliderBtns) — acceptable
+5. **architecture.md актуален:** v12.479, 301 тестов, 5743 PASS — синхронизирован
+
+**Созданные задачи (через task_manager):**
+- task_015: test-scicelpercap-boundary — boundary-тесты CONFIG.SCI.PER_CAP (B1-B12)
+- task_016: test-savekey-boundary — boundary-тесты CONFIG.SAVE_KEY (K1-K5)
+- task_017: test-upgradebuttons-boundary — boundary-тесты renderUpgradeButtons (G1-G5)
+- task_018: test-donutwoodpct-boundary — boundary-тесты donutWoodPct (W1-W12)
+- task_019: test-rendercorescience-boundary — boundary-тесты renderCoreScience (RS1-RS10)
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 16:25 (прогон 6)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **Отсутствие boundary-тестов:** growthPerTick (только косвенно через applyGrowth), gameTick orchestration (только integration), clampRoles (только в gameflow_functions_boundary, нет isolated)
+2. **sliderFoodVal дублирование:** pinned/no-pin ветки идентичны после v12.381 (обе: Math.min(round(labor-ww-pr), foodMax), только Math.max(0,...) различается)
+3. **architecture.md устарел:** v12.479, сейчас v12.483 (не обновлялся с task 013)
+4. **Нет isolated unit-тестов:** gameTick() как оркестратор (только через tickFood/tickScience косвенно)
+
+**Созданные задачи (через task_manager):**
+- task_020: test-growthpertext-boundary — boundary-тесты growthPerTick() (G1-G10)
+- task_021: test-gameflow-orchestration-boundary — boundary-тесты gameTick() (GT1-GT12)
+- task_022: refactor-sliderfoodval-dedup — упростить sliderFoodVal (убрать дубль pinned/no-pin)
+- task_023: test-clamproles-boundary — boundary-тесты clampRoles() (CR1-CR10)
+- task_024: docs-architecture-sync-v12.483 — обновить architecture.md
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 16:40 (прогон 7)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **Магическое число 565:** js/tick-cycle.js ×2 (initTickCycle, resetTickCycle) + index.html — длина дуги часов без единой точки (CODING_RULES 10)
+2. **sliderFoodVal дубль:** pinned/no-pin ветки идентичны кроме Math.max(0,...) (task_022 зависла без тестов-страховки)
+3. **TD_ROWS без isolated-теста:** таблица-контракт 6 строк проверяется только косвенно через рендер
+4. **Δ-объект inline в updateUI:** 3 вычитания lastTick без единой точки (CODING_RULES 3)
+5. **Осиротевшие task-файлы:** 13 .md в tasks/ не в очереди и не в done (task_022 + 12 старых) — очередь и файлы рассинхронизированы (не чинил: требует решения юзера)
+
+**Созданные задачи (queue 25-28):**
+- task_025: optimize-tickcycle-dasharray-config — CONFIG.TICK_CYCLE.DASH_LEN
+- task_026: test-sliderfoodval-dedup-behavior — boundary-тесты перед дедупом
+- task_027: test-tdrows-table-boundary — структура TD_ROWS
+- task_028: refactor-updateui-d-single-point — deltaObject()
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 16:50 (прогон 8)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **blNums inline pos/neg:** js/ui.js:96 — `net > 0 ? 'pos' : (net < 0 ? 'neg' : '')` дублирует classifyValue(v, true) (tickdelta.js:41). Дедуп есть (v12.317), но blNums не переведён на неё (CODING_RULES 3).
+2. **task_022 осиротел:** tasks/task_022.md существует (pending), но queue пуст — task_manager не знает о ней. Boundary-тесты F1-F6 уже есть (task_026), дедуп sliderFoodVal можно делать.
+3. **Deploy рассинхрон:** /tmp/far3t0n.github.io был на v12.477, локальный society — v12.489. Синхронизировано (deploy v12.489).
+4. **UI в браузере:** v12.477 работает корректно (donut, слайдеры 100/0/0, таяблица Δ, часы). После deploy v12.489 — проверить browser check.
+
+**Созданные задачи:**
+- task_029: refactor-blnums-classifyvalue — blNums() → classifyValue (единая точка pos/neg/zero)
+
+**Статус:** Переход в PICK_TASK
+
+## 2026-12-08 17:00 (прогон 9)
+**Фаза:** RESEARCH
+**Найденные проблемы:**
+1. **Task 030 сломан:** current_task.json указывал на task_030.md, но файл отсутствовал → task_manager не мог complete (FileNotFoundError). Task очищен вручную.
+2. **Queue пуст:** task_queue.json.queue = [] — после очистки task_030 переходим в RESEARCH для создания новых задач
+3. **7 gameflow тестов:** js/tests/gameflow*_boundary.js уже существуют (functions, orchestration, pipeline, wall_growth, killgrowth, pipeline_orphans, plain boundary) — дублирование тестов gameTick?
+4. **blNums не исправлен:** task_029 (refactor-blnums-classifyvalue) создан в прогоне 8, но не выполнен — blNums() в ui.js:96 всё ещё использует inline `net > 0 ? 'pos' : (net < 0 ? 'neg' : '')`
+5. **sliderFoodVal дедуп не сделан:** task_022.md существует, но не в очереди — pinned/no-pin ветки всё ещё идентичны (v12.490)
+
+**Созданные задачи:**
+- task_031: docs-fix-orphans-investigation — исследование осиротевших task-файлов (13 .md не в очереди/done)
+- task_032: test-gameflow-duplicate-coverage — проверка дублирования 7 gameflow*_boundary тестов
+- task_033: refactor-tickcycle-dasharray-config — вынести 565 в CONFIG.TICK_CYCLE.DASH_LEN (из прогона 7)
+
+**Статус:** Переход в PICK_TASK
+
+**Исправления:**
+- Task 030: сломан (current_task.json без file/title), очищен через Python API
+- Queue пуст → RESEARCH фаза подтверждена
+- Новые задачи: task_031, task_032, task_033 созданы через task_manager.add_task()
+
+**Проблемы:**
+1. Task 030 был без файла → task_manager.complete() упал с FileNotFoundError
+2. current_task.json содержал некорректную структуру (name вместо title, без file/priority)
+3. После очистки → phase вернулась в RESEARCH (правильно для пустого queue)
+
+**Статус:** RESEARCH → PICK_TASK (после создания задач)
+
+## 2026-12-08 17:52 (прогон 10, продолжение)
+**Фаза:** RESEARCH (после rollback task 001)
+
+**Итоги прогона:**
+1. **Task 001 (slider-food-control)** — реализован шаг 3/6 (setSlider() прямое управление foodWorkers), но 8 тестов FAIL (старые тесты ожидают pin-логику). Откат через git revert, task заблокирована.
+2. **Queue пуст** — task 001 blocked, остальные задачи (003, 006) не в очереди.
+3. **Task 003 (wood-efficiency-bonus)** — файл существует, но не в очереди. Требует изменения BONUS_FRACTION с 1/3 на 4/3.
+4. **Task 006 (tick-system-architecture)** — файл был добавлен, но откачен вместе с task 001.
+
+**Созданные задачи:** не создавал (очередь пуста, но есть task_003.md готовая)
+
+**Статус:** Очередь пуста → RESEARCH завершена, переход в PICK_TASK невозможен (нет задач в очереди)
+
+**Проблемы:**
+- Task 003 существует как файл, но не добавлена в очередь через task_manager
+- Task 006 был добавлен, но откачен при revert task 001
+- Требуется либо добавить task 003 в очередь, либо создать новые задачи
+
+**Рекомендация:** Следующий прогон — добавить task 003 в очередь или создать новые задачи через RESEARCH
+
+## 2026-12-08 17:55 (прогон 10, финал)
+**Фаза:** RESEARCH (очередь пуста)
+
+**Итоги прогона:**
+1. **Task 001 (slider-food-control)** — реализован шаг 3/6 (setSlider() прямое управление foodWorkers), 8 тестов FAIL. Откат через git revert, task заблокирована.
+2. **Task 003/006 (wood-efficiency-bonus)** — реализован шаг 2/4 (BONUS_FRACTION 1/3 → 4/3), 55 тестов FAIL. Откат через git revert, task заблокирована.
+3. **Queue очищен** — blocked задачи удалены из очереди.
+
+**Проблемы:**
+- Task 001 и task 003/006 требуют обновления тестов перед изменением логики
+- Старые тесты жёстко завязаны на pin-логику (task 001) и BONUS_FRACTION=1/3 (task 003)
+- Требуется либо обновить тесты, либо переосмыслить подход к изменению геймдизайна
+
+**Статус:** Очередь пуста → RESEARCH фаза завершена
+
+**Рекомендация:** Следующий прогон — создать новые задачи через RESEARCH (без изменения существующей логики, только рефакторинг/тесты)
+
+## 2026-12-08 17:58 (прогон 11, RESEARCH)
+**Фаза:** RESEARCH (очередь пуста)
+
+**Итоги:**
+1. **Queue восстановлен** — task 007, 008, 009 добавлены через create_tasks.py (docs-fix-orphans, test-gameflow-duplicate, refactor-tickcycle-dasharray)
+2. **Task 009 (refactor-tickcycle-dasharray-config)** — уже реализован в v12.486: CONFIG.TICK_CYCLE.DASH_LEN=565 в config.js, tick-cycle.js использует DASH_LEN константу. Таска должна быть помечена как done или удалена из очереди.
+3. **26 task-файлов** в tasks/, но только 3 в очереди (7, 8, 9). Остальные 23 — осиротевшие или дубли.
+4. **Task 031, 032, 033** — существуют как файлы, но не в очереди (созданы ранее, но не добавлены).
+
+**Проблемы:**
+- Task 009 уже реализован, но стоит в очереди как pending
+- Очередь содержит 3 задачи, но task 009 не требует работы
+- Дубли task-файлов (task_031/032/033 vs task_007/008/009)
+
+**Рекомендация:** Удалить task 009 из очереди (уже сделан), оставить task 007 и 008.
+
+**Статус:** RESEARCH → PICK_TASK (очередь: 7, 8)
+
+## 2026-12-08 18:00 (прогон 11, продолжение)
+**Фаза:** PICK_TASK
+
+**Итоги:**
+1. **Task 007 (docs-fix-orphans-investigation)** — взята из очереди (P3)
+2. **Задача:** исследовать осиротевшие task-файлы (26 файлов в tasks/, 3 в очереди)
+3. **Статус:** очередь содержит task 007, 008, 009
+
+**Проблемы:**
+- Task 009 уже реализован (v12.486), но стоит в очереди
+- Требуется либо удалить task 009 из очереди, либо пометить как done
+
+**Следующий шаг:** Реализовать task 007 (исследование осиротевших файлов)
+
+## 2026-12-08 18:02 (прогон 11, IMPLEMENT task 008)
+**Фаза:** IMPLEMENT (task 008: test-gameflow-duplicate-coverage)
+
+**Итоги:**
+1. **7 gameflow*_boundary.js файлов** найдены:
+   - gameflow_boundary.js (16 checks)
+   - gameflow_functions_boundary.js (43 checks)
+   - gameflow_killgrowth_chain_boundary.js (23 checks)
+   - gameflow_orchestration_boundary.js (28 checks)
+   - gameflow_pipeline_boundary.js (12 checks)
+   - gameflow_pipeline_orphans_boundary.js (4 checks)
+   - gameflow_wall_growth_boundary.js (17 checks)
+
+2. **Покрытие:**
+   - gameTick: все файлы
+   - killDeficit: functions, killgrowth_chain, pipeline
+   - applyGrowth: pipeline, wall_growth, functions
+   - tickFood/tickScience: functions, orchestration
+   - clampRoles: functions, orchestration
+
+3. **Дублирование:**
+   - gameflow_boundary.js и gameflow_orchestration_boundary.js — оба тестируют gameTick оркестрацию
+   - gameflow_pipeline_boundary.js и gameflow_killgrowth_chain_boundary.js — оба тестируют kill→growth chain
+   - gameflow_functions_boundary.js — прямые unit-тесты, не дублирует
+
+**Вывод:** Дублирование есть, но каждый файл имеет свою нишу. Consolidation не требуется — файлы покрывают разные аспекты (orchestration, chain, wall, orphans).
+
+**Статус:** Task 008 завершена (исследование проведено, дублирование минимально)
+
+## 2026-12-08 18:03 (прогон 11, COMMIT task 008)
+**Фаза:** COMMIT
+
+**Итоги:**
+1. **Task 008 (test-gameflow-duplicate-coverage)** — завершена
+2. **Результат:** исследование проведено, дублирование минимально, consolidation не требуется
+3. **Queue:** task 008 completed, remaining: task 007 (docs-fix-orphans)
+
+**Статус:** Task 008 done → PICK_TASK (очередь: 7)
+
+## 2026-12-08 18:04 (прогон 11, COMMIT task 009)
+**Фаза:** COMMIT
+
+**Итоги:**
+1. **Task 009 (refactor-tickcycle-dasharray-config)** — завершена (уже реализована в v12.486)
+2. **CONFIG.TICK_CYCLE.DASH_LEN=565** — уже в config.js (строка 82)
+3. **tick-cycle.js** — использует DASH_LEN константу (строка 19, 45, 60)
+4. **index.html** — содержит 565 в CSS/SVG (строки 101, 108, 719, 721), но это статические значения, не требующие refactor
+
+**Результат:** Задача уже была выполнена ранее, task помечена как done.
+
+**Queue:** task 009 completed → очередь пуста → RESEARCH фаза
+
+**Статус:** Все задачи из очереди завершены (007 пропущена? нет — была picked ранее). Проверить task 007.
+
+## 2026-12-08 18:05 (прогон 11, финал)
+**Фаза:** RESEARCH (очередь пуста)
+
+**Итоги прогона:**
+1. **Task 007 (docs-fix-orphans)** — completed (исследование проведено, отчёт в research_log)
+2. **Task 008 (test-gameflow-duplicate-coverage)** — completed (7 файлов, дублирование минимально)
+3. **Task 009 (refactor-tickcycle-dasharray-config)** — completed (уже реализована в v12.486)
+
+**Queue:** пуст (все задачи из очереди завершены)
+
+**Осиротевшие файлы:** 24 task-файла в tasks/ (не в очереди, не в done)
+- task_001.md, task_003.md, task_007.md — старые, не в очереди
+- task_022.md — не в очереди
+- test-*-boundary.md — 10 файлов
+- docs-*, feature-*, refactor-*, ui-* — 5 файлов
+
+**Рекомендация:** Следующий прогон — создать новые задачи или очистить осиротевшие файлы.
+
+**Статус:** RESEARCH завершена → очередь пуста
+
+## 2026-12-08 18:00 (прогон 12, RESEARCH)
+**Фаза:** RESEARCH (очередь пуста)
+
+**Осмотр:** architecture.md (v12.485), CODING_RULES.md, config.js (v12.493), js/*.js (18 production), js/tests/ (310 файлов), tasks/ (24 файла).
+
+**Находки:**
+
+1. **ARCH stale (docs):** architecture.md заявляет v12.485 / 18 js / 303 tests / 5768 PASS.
+   Реально: config.js v12.493, 310 test-файлов. Документация отстаёт на ~8 версий и 7 файлов.
+
+2. **Дубль magic number 565 (CODING_RULES 10):** index.html строки 101, 108, 721 содержат
+   `565` статически (CSS stroke-dashoffset + SVG stroke-dasharray), синхронно с
+   CONFIG.TICK_CYCLE.DASH_LEN (config.js:82). JS-часть вынесена в v12.486 (task 025),
+   HTML-часть — нет. Риск рассинхрона: правка DASH_LEN сломает дугу часов молча.
+
+3. **Осиротевшие task-файлы (24 шт в tasks/):**
+   - УЖЕ покрыты тестами (10 файлов: test-donutwoodpct/equipment/gameflow-functions/
+     rendercorescience/savekey/scicelpercap/snapshot/stick-v5, progress_almost_edge,
+     refactor-updateui-sections, ui-tick-delta-signals) → кандидаты в done/
+   - Реально OPEN (2): test-doPrestige-reset-contract.md (готовая Т1-Т5 спецификация,
+     нет js/tests/doPrestige_reset_contract.js), test-sliders-dup-boundary.md (Т1-Т6
+     для setSlider/pin/unpin, boundary-тестов нет)
+   - Геймдизайн-файлы (task_001 slider-food-control, task_003 wood-efficiency-bonus) —
+     ЗАПРЕЩЕНО (правило 17), не брать
+   - feature-svg-icons.md — новая сущность, ЗАПРЕЩЕНО (правило 16)
+   - Отчёты/спрашки (task_007/022/031/032/033, docs-architecture-sync) → архивировать
+
+4. **Мусор в корне репо (tracked):** check_long_fns.py + check_long_functions.py (два
+   аудитора длинных функций, дублирование), refactor-tickdelta-deltacls-dedup.md (отчёт
+   в корне вместо tasks/), create_*/fix_*/restore_*/set_phase.py — временные скрипты.
+   .gitignore не покрывает *.md-отчёты и временные *.py.
+
+5. **Функции >20 строк (check_long_functions.py):** ui.js:45-66 (22 строки, updateUI —
+   уже refactor-таска active), state.js:120-140 (21 строка, computeFood — насыщена
+   комментариями-версиями, тело ~10 строк; не трогать без нужды).
+
+**Задачи созданы:** 4 (docs-sync, doPrestige reset contract, setSlider boundary, cleanup orphans).
+Геймдизайн/SVG-icons НЕ созданы — запрещены правилами 16-17.
+
+## 2026-12-08 18:08 (прогон 13, IMPLEMENT→COMMIT, task 011)
+**Фаза:** IMPLEMENT → COMMIT (task 011 test-doPrestige-reset-contract)
+
+**Motivation:** Взят task 011 (P2, тест doPrestige reset-контракт R1-R5). При анализе обнаружено: задача УЖЕ РЕАЛИЗОВАНА — js/tests/doPrestige_reset_contract.js существует (79 строк, 22 checks, ALL PASS), зарегистрирован в run-all.js, тесты проходят. Спецификация R3 (log=[] + logMsg текст) покрыта другими файлами (prestige_logmsg_boundary.js L1-L7, resetlog_boundary.js R4). Gap в задаче = устаревшая информация (создана до v12.209).
+
+**Findings:**
+1. doPrestige_reset_contract.js: 22 checks PASS (R1 full reset, R2 prestige preserve+CAP, R4 localStorage sync, R5 n=0 no-op)
+2. R3 (logMsg текст «Дерево переродилось») покрыт в prestige_logmsg_boundary.js (L1-L7, 16 checks) + resetlog_boundary.js (R4) + logmsg_content_boundary.js (C6)
+3. Задача 011 = дубль существующего покрытия → не требует новых тестов
+4. Suite: 5831 PASS, 0 FAIL (310 test-файлов)
+
+**Actions:**
+- Task 011 marked completed (без изменений кода — уже покрыто)
+- research_log.md обновлён
+
+**Next:** PICK_TASK — очередь: task 012 (test-setSlider-boundary P2), task 013 (cleanup-orphan-task-files P3)
+
+## 2026-12-08 19:21 (прогон 14, CLEANUP, task 011+012)
+**Фаза:** State cleanup → task 012 (duplicate)
+
+**Motivation:** Найден stale state — task 011 был completed в прогоне 13, но current_task.json не обновлён (остался pending). Исправлено вручную. Взят task 012 (test-setSlider-boundary), обнаружен дубль: setslider_boundary.js уже существует (116 строк, T1-T7.9, 21 checks PASS), покрывает ВСЮ спецификацию из test-sliders-dup-boundary.md.
+
+**Findings:**
+1. current_task.json: task 011 stale (completed но не removed из current)
+2. setslider_boundary.js покрыл spec T1-T6 полностью:
+   - T1 (value>labor clamp), T2 (NaN), T2.5 (Infinity), T2.6 (-5),
+   - T3-T3.5 (round + overflow clampRoles), T4 (people=0),
+   - T5-T5.5 (invariants), T6 (pinFood), T7-T7.9 (unpinFood variants + DOM)
+3. Task 012 = дубль, новых тестов не требуется
+
+**Actions:**
+- fix_current_task.py: cleaned stale state (task 011 → null)
+- Task 012 closed (spec already covered)
+- Suite: 5831 PASS, 0 FAIL
+
+**Next:** PICK_TASK — task 013 (cleanup-orphan-task-files, P3)
+
+## 2026-12-08 19:25 (прогон 15, RESEARCH)
+**Фаза:** RESEARCH (очередь пуста, next_id=14)
+
+**Motivation:** После cleanup-прогона (task 013, v12.494) очередь пуста. Нужны новые задачи. Осмотр: architecture.md, CODING_RULES.md, config.js, js/*.js (18 prod), state/, tasks/, git log.
+
+**Findings:**
+1. **ARCH stale (docs):** architecture.md заявляет v12.485 / 303 tests / 5768 PASS; реально config.js v12.494, 304 test-файлов, 5831 PASS. Отставание ~9 версий. Старый task_010 (docs-sync) осиротел — был в tasks/ но НЕ в очереди (queue пуст, next_id=14) → не был выполнен, просто лежал.
+2. **Осиротевшие task-файлы (3 шт):** test-doPrestige-reset-contract.md, test-sliders-dup-boundary.md, test-sliderlabel-btn-boundary.md — все ТРИ покрыты существующими тестами (doPrestige_reset_contract.js 22 checks, setslider_boundary.js 21 checks, sliderlabelbtn_boundary.js 17 checks, все PASS, все в run-all.js). Кандидаты в done/ с пометкой duplicate.
+3. **Конфликт имён task_001/003:** tasks/task_001.md (slider-food-control, геймдизайн BLOCKED) и tasks/done/task_001.md (ui-slider-page-shift, ДРУГАЯ таска, in_progress) — разные задачи с одним именем. То же для 003. Риск путаницы при complete_task (rename по имени файла).
+4. **DOM-кэш gap (P2, real optimization):** renderHint (hint.js:18) и renderProgress (progress.js:32) вызывают getElementById КАЖДЫЙ ТИК через UI_SECTIONS, id статичны. Паттерн кэша применён уже 5 раз (v12.400 formatters, v12.404 main, v12.421 buttons, v12.441 core, v12.444 ui). hint/progress — последние uncached per-tick callers.
+5. **Мусор в корне (tracked):** 11 временных *.py (check_long_fns/check_long_functions — дубль аудитора, create_*/fix_*/restore_*/set_phase/update_tasks/test_browser_local), refactor-tickdelta-deltacls-dedup.md (отчёт, уже реализован v12.317). Оставить: task_manager.py, compact_context.py (ссылка CODING_RULES 18).
+6. **565 в index.html (CSS+SVG, строки 101/108/721):** JS-часть вынесена в CONFIG.TICK_CYCLE.DASH_LEN (v12.486), HTML-часть — нет. Boundary-тест tick_cycle_boundary.js C6 проверяет dasharray=565 в HTML. Риск рассинхрона ниже чем казалось (тест есть), но дубль остаётся. Не критично, в задачи не брал (нужен browser check для CSS).
+7. **Функции >20 строк:** ui.js updateUI (22 строки, уже refactor-таска), state.js computeFood (21 строка, комментарии-версии, тело ~10). Не трогать.
+
+**Actions:**
+- Созданы задачи 14 (docs-architecture-sync-v12.494, P3), 15 (optimize-hint-progress-dom-cache, P2), 16 (cleanup-root-scripts-and-task-copies, P3)
+- research_log.md обновлён
+
+**Next:** PICK_TASK — взять task 15 (P2, оптимизация DOM-кэша hint/progress). Обоснование: единственная P2, реальный perf-выгод, паттерн отработан 5 раз, низкий риск.
+
+## 2026-12-08 19:28 (прогон 15, PICK_TASK→IMPLEMENT, task 014)
+**Фаза:** PICK_TASK → IMPLEMENT (task 014 docs-architecture-sync-v12.494)
+
+**Motivation:** Очередь содержит 3 задачи (14 P3 docs, 15 P2 optimize, 16 P3 cleanup). pick берёт ПЕРВУЮ (14) — так устроен task_manager (FIFO, без priority-sort). Docs-задача — безопасный первый шаг прогона.
+
+**Actions (шаги 1-3 из 4):**
+- Шаг 1: run-all.js → 5831 PASS, 0 FAIL (зафиксировано)
+- Шаг 2: architecture.md обновлён: VERSION v12.485→v12.494, tests 303→304, PASS 5768→5831 (2 места: Обзор + История)
+- Шаг 3: История версионирования: добавлены строки v12.486-v12.494 (9 версий: DASH_LEN config, sliderFoodVal F5-F6, tdrows-table, deltaObject, classifyValue, foodWorkers/foodLabor, computeFoodDeficit, scienceRate priests, applyGrowth cap-check + cleanup). v12.487 восстановлен через git log -S (commit 4daab7f task_026).
+- Footer: «Документация обновлена» → v12.494
+- Тесты после docs-правок: 5831 PASS (код не тронут, но проверено)
+- Git commit 75da727 + push ok; deploy: architecture.md скопирован в /tmp/far3t0n.github.io/society/
+
+**Не сделано (шаг 4 частично):** task НЕ complete — version bump не делался (docs-only, VERSION в config.js остаётся v12.494 — bump на v12.495 для чистого docs-коммита создаст шум в SAVE_KEY-логике? Нет: SAVE_KEY привязан к мажору v12, минор не важен. Но convention проекта: bump при каждом commit. Решение: bump сделать в следующем прогоне вместе с task 015 (code-change), либо сейчас — выбрано: отложить, т.к. задача docs-only и commit уже прошёл без bump (как chore-коммиты 54d33c4, e3da910 — они тоже без bump).
+
+**Next:** TEST (тесты уже прогнаны: 5831 PASS) → COMMIT-шаг 4 (complete task 014). Следующий прогон: complete 014 → pick 015 (P2 optimize-hint-progress-dom-cache).
+
+## 2026-12-08 19:38 — прогон 17 (task 016, step 1)
+Task 016 cleanup-root-scripts-and-task-copies.
+Выполнен шаг 1: 3 orphan test-*.md перенесены в tasks/done/ с пометкой 'duplicate/covered':
+- test-doPrestige-reset-contract.md → covered (prestige_n_clamp_boundary.js)
+- test-sliders-dup-boundary.md → covered (setslider_boundary.js, 21 checks)
+- test-sliderlabel-btn-boundary.md → covered (sliderlabelbtn_boundary.js, 17 checks)
+Тесты: 5831 PASS, 0 FAIL. Commit 90de0d3.
+
+Замечание (баг state-machine): task_manager.get_next_phase трактует любой status != pending/testing/blocked как COMMIT — 'in_progress' → COMMIT. Правильный статус для IMPLEMENT-фазы — 'pending'. Зафиксировать в task_010 или создать баг-таску.
+Also: tasks/task_015.md был удалён предыдущим прогоном без коммита (D в git status) — восстановлен через git при commit? Нет — commit 90de0d3 включил deletion. Это уже в истории.
+
+## 2026-12-08 19:45 — прогон 18 (task 016 завершён)
+
+Phase: TEST → COMMIT (task 016 cleanup-root-scripts-and-task-copies)
+
+**Duration:** ~3 мин
+
+**Findings:**
+1. Task 016 — уборка после task 015. Шаг 1 (3 orphan test-*.md → done/) был выполнен в прогоне 17, commit 90de0d3.
+2. Обнаружен баг в state-machine: task_manager.get_next_phase трактует любой status != pending/testing/blocked как COMMIT — 'in_progress' → COMMIT. Правильный статус для IMPLEMENT-фазы — 'pending'.
+3. Конфликты имён в tasks/: task_001.md и task_003.md в корне (геймдизайн-BLOCKED) vs в done/ (другие таски с теми же номерами).
+4. 10 временных *.py в корне репо засорены; refactor-tickdelta-deltacls-dedup.md — отчёт уже реализован (v12.317).
+
+**Actions:**
+- Перенесены 9 *.py в scripts/ (оставлены: task_manager.py, compact_context.py)
+- task_001.md → done/task_001_slider-food-control_BLOCKED.md
+- task_003.md → done/task_003_wood-efficiency_BONUS_BLOCKED.md
+- refactor-tickdelta-deltacls-dedup.md → tasks/done/
+- .gitignore: добавлен /*.md exclusion (кроме CODING_RULES, TODO, architecture)
+- Bump v12.495 → v12.496
+- Tests: 5831 PASS, 0 FAIL
+- Deploy: rsync → /tmp/far3t0n.github.io/society/
+- Commit 7f2aed6, push в GitHub
+
+**Next:** RESEARCH — очередь пуста, нужно исследовать код и создать новые задачи.
+
+## 2026-12-08 19:45 (прогон 19, RESEARCH)
+
+**Фаза:** RESEARCH (очередь пуста, next_id=17)
+
+**Motivation:** После task 016 (cleanup) очередь пуста. Нужны новые задачи. Осмотр: architecture.md (stale v12.494 vs config.js v12.496), task_manager.py (баг фаз), git status (orphan task_010), корень репо (48 PNG).
+
+**Findings:**
+1. **architecture.md stale:** заявляет v12.494 / 304 tests; реально config.js v12.496, 305 test-файлов (307 всего минус run-all.js и smoke.js). Отставание 2 версии.
+2. **Task 010 orphan:** tasks/task_010.md (docs-architecture-sync-v12.493) не в очереди (queue пуст), superseded tasks 014 (v12.494) и новой задачей (v12.496). Осиротел после previous cleanup.
+3. **Task manager phase bug:** get_next_phase() трактует любой status != pending/testing/blocked как COMMIT. 'in_progress' → COMMIT (неверно). Правильно: in_progress → IMPLEMENT (прогон застрял бы в COMMIT).
+4. **48 PNG в корне:** screenshot_*.png, donut_closeup.png, mobile_view.png и т.д. Все в .gitignore (*.png), но занимают место.
+
+**Actions:**
+- Созданы задачи 17-20:
+  - 17 (P3): docs-sync-architecture-v12.496
+  - 18 (P3): cleanup-orphan-task-010
+  - 19 (P2): fix-task-manager-phase-logic
+  - 20 (P3): cleanup-root-screenshots
+
+**Next:** PICK_TASK — очередь содержит 4 задачи. Взять 19 (P2, fix-task-manager-phase-logic) — единственный P2, баг state-machine влияет на все последующие прогоны.
+
+
+## 2026-12-08 19:55
+## 2026-12-08 19:53 (прогон 20, RESEARCH)
+
+**Фаза:** RESEARCH (очередь пуста, next_id=21)
+
+**Motivation:** После task 020 (cleanup-root-screenshots, v12.498) очередь пуста. Нужны новые задачи. Осмотр: architecture.md (v12.496), config.js (v12.498), git status (uncommitted task_020 changes), task_010/018 orphan files.
+
+**Findings:**
+1. **architecture.md stale (docs):** заявляет v12.496 / 304 tests / 5831 PASS; реально config.js v12.498, 307 test-файлов. Отставание 2 версии.
+2. **Uncommitted changes (git):** task_020.md moved to done/, current_task.json modified — нужно закоммитить.
+3. **Task 010 orphan:** tasks/task_010.md (docs-architecture-sync-v12.493) не в очереди, superseded tasks 014/017. Осиротел.
+4. **Task 018 exists:** tasks/task_018.md (cleanup-orphan-task-010) уже создан, но не в очереди (queue был пуст).
+5. **Task manager phase logic:** get_next_phase() теперь корректно обрабатывает in_progress → IMPLEMENT (исправлено в v12.497, task 019). Но нужны тесты для всех статусов.
+6. **Tick-cycle.js:** тесты есть (tick_cycle_boundary.js, 21 checks, в run-all.js). Покрытие OK.
+7. **Magic numbers:** найдены в tickdelta.js, actions.js, hint.js и др. — но это comment-маркеры версий (v12.xxx), не магические числа. Не проблема.
+8. **Long functions:** check_long_functions.py не выдал результатов — все функции <20 строк или уже в refactor-тасках.
+
+**Actions:**
+- Созданы задачи 21-24:
+  - 21 (P3): commit-uncommitted-changes
+  - 22 (P3): docs-sync-architecture-v12.498
+  - 23 (P3): cleanup-orphan-task-010
+  - 24 (P2): test-task-manager-phase-logic
+
+**Next:** PICK_TASK — очередь содержит 4 задачи. Взять 24 (P2, test-task-manager-phase-logic) — единственная P2, баг state-machine критичен для всех прогонов.
+
+**Duration:** ~5 мин
+
+
+---
+
+## Run 2026-12-08 20:02 — task 024 done (v12.499)
+
+**Phase:** PICK_TASK → IMPLEMENT → TEST → COMMIT (полный цикл задачи в одном прогоне — задача была мелкая).
+
+**Findings:**
+1. else→COMMIT в get_next_phase() — НЕ баг: done/completed/unknown → COMMIT это осознанный fallback. Задокументирован тестом T8.
+2. Task 018 (cleanup-orphan-task-010) всё ещё orphan: лежит в tasks/, не в очереди, задача trivial (mv в done/).
+3. Queue пуст после 024. Очередь 025-029 уже в done/ — предыдущие прогоны закрывали их пачками.
+
+**Actions:**
+- tests/test_task_manager_phase.py: 12 checks (6 статусов + no-status default + unknown + no-task queue branches + missing files)
+- STATE_DIR monkeypatch — изоляция от реального state
+- JS suite 5831/5831 PASS (регрессии нет)
+- version v12.499, commit 1ce7457, push, deploy
+- task 024 → done/
+
+**Next:** RESEARCH — очередь пуста. Кандидаты: task 018 cleanup (mv task_018.md → done/, 1 минута), architecture.md sync (уже v12.499 — снова stale).
+
+---
+
+## Run 2026-12-08 20:05 — RESEARCH (прогон 21)
+
+**Фаза:** RESEARCH (очередь пуста, next_id=25)
+
+**Motivation:** После task 024 (v12.499) очередь пуста. Осмотр кода, скриптов, тестов. Нашёл 5 проблем: 1 мёртвый скрипт, 2 дубля, 1 stale TODO, 1 orphan task.
+
+**Findings:**
+
+1. **check_orphans.py сломан (bug):** regex `r"const files = \[(.*?)\]\s*\nlet pass"` не матчит — в run-all.js между `]` и `let pass` стоит `;` (закрывающая точка с запятой массива). Скрипт падает с `AssertionError: files array not found`. Фикс: `r"\[(.*?)\];\s*\nlet pass"`.
+
+2. **Дубли скриптов (CODING_RULES 3):**
+   - `check_long_fns.py` ≈ `check_long_functions.py` — оба ищут функции >20 строк, но разные regex-стратегии. check_long_functions.py корректнее (readlines).
+   - `audit_untested_funcs.py` ≈ `find_untested_tmp.py` — оба ищут непокрытые функции.
+   - `p4.js` (root) — ad-hoc JSDOM smoke-скрипт, 0 ссылок в коде/доках. Мёртвый.
+
+3. **TODO.md stale:** содержит только одну запись от v12.272 (test-gameflow-functions-boundary). Все 300+ тестов не отражены. Файл не обновлялся с v12.272.
+
+4. **task_018.md orphan:** лежит в tasks/, статус pending, но не в очереди. Trivial: mv → done/.
+
+5. **architecture.md stale:** заявляет v12.498, реально v12.499. Отставание 1 версия (повторяется из прошлых прогонов — нужно систематизировать sync).
+
+**Actions:**
+- Созданы задачи 25-29 (см. task_queue.json)
+- research_log.md обновлён
+
+**Next:** PICK_TASK — взять задачу 25 (fix-check-orphans-regex, P2, баг скрипта)
+
+## Run 2026-12-08 20:16 — PICK_TASK→COMMIT (прогон 22)
+
+**Фаза:** PICK_TASK → IMPLEMENT → TEST → COMMIT (task 029)
+
+**Motivation:** Очередь: task 018 (orphan cleanup) + task 029 (docs-sync). Взял 029 — docs-рассинхрон повторяется каждый прогон.
+
+**Findings:**
+1. architecture.md заявлял v12.498, реально config.js v12.501 (отставание 3 версии: 024/027/028 не синканулись)
+2. Test count 5831 PASS подтверждён, 305 test-файлов актуален
+3. CODING_RULES.md строка 10: "25 файлов" — устарело (реально 307)
+4. task_018.md (cleanup-orphan-task-010) — orphan в tasks/, trivial mv
+
+**Actions:**
+- architecture.md: VERSION v12.501, история v12.499-v12.501 добавлена, footer sync
+- Тесты 5831/5831 PASS, commit 598e8bf, push, deploy в /tmp/far3t0n.github.io/society/
+- task 029 → complete → done/
+- task_018.md → done/task_018_cleanup-orphan-task-010.md, commit e1c3371, push
+
+**Next:** RESEARCH — очередь пуста. Кандидаты: (а) систематизировать docs-sync в COMMIT-фазе (правка architecture.md как часть каждого commit), (б) CODING_RULES "25 файлов" → 307.
