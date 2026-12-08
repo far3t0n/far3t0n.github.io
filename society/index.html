@@ -571,6 +571,7 @@
         .td-delta, .st-delta { min-height: 22px; box-sizing: border-box; vertical-align: middle; }
         /* v12.193: строки тик-панели — фикс высоты (noTick: badges пустые → строки 22→14px → панель 146→115px прыжок) */
         .tick-delta .td-row { min-height: 22px; }
+        .tick-delta .td-row:not(.td-net) { height: 22px; } /* v12.278: фикс высоты — раньше 22→27-28 при "zero" (tick-delta скакал 155→184 при input event на слайдере) */
         .tick-delta .td-row.td-net { min-height: 27px; }
         /* v12.193: sci-rate — фикс позиция (пустой vs "/1.00" не сдвигает строку) */
         .tick-delta .td-sci-rate { min-width: 34px; display: inline-block; }
@@ -838,24 +839,24 @@
         </div>
     </div>
     
-    <script src="js/config.js?v=v12.413"></script>
-    <script src="js/state.js?v=v12.413"></script>
-    <script src="js/actions.js?v=v12.413"></script>
-    <script src="js/foodcap.js?v=v12.413"></script>
-    <script src="js/territory.js?v=v12.413"></script>
-    <script src="js/stick.js?v=v12.413"></script>
-    <script src="js/game.js?v=v12.413"></script>
-    <script src="js/prestige.js?v=v12.413"></script>
-    <script src="js/progress.js?v=v12.413"></script>
-    <script src="js/formatters.js?v=v12.413"></script>
+    <script src="js/config.js?v=v12.414"></script>
+    <script src="js/state.js?v=v12.414"></script>
+    <script src="js/actions.js?v=v12.414"></script>
+    <script src="js/foodcap.js?v=v12.414"></script>
+    <script src="js/territory.js?v=v12.414"></script>
+    <script src="js/stick.js?v=v12.414"></script>
+    <script src="js/game.js?v=v12.414"></script>
+    <script src="js/prestige.js?v=v12.414"></script>
+    <script src="js/progress.js?v=v12.414"></script>
+    <script src="js/formatters.js?v=v12.414"></script>
     
-    <script src="js/tick-cycle.js?v=v12.413"></script>
-    <script src="js/core.js?v=v12.413"></script>
-    <script src="js/tickdelta.js?v=v12.413"></script>
-    <script src="js/buttons.js?v=v12.413"></script>
-    <script src="js/hint.js?v=v12.413"></script>
-    <script src="js/sliders.js?v=v12.413"></script>
-    <script src="js/ui.js?v=v12.413"></script>
-    <script src="js/main.js?v=v12.413"></script>
+    <script src="js/tick-cycle.js?v=v12.414"></script>
+    <script src="js/core.js?v=v12.414"></script>
+    <script src="js/tickdelta.js?v=v12.414"></script>
+    <script src="js/buttons.js?v=v12.414"></script>
+    <script src="js/hint.js?v=v12.414"></script>
+    <script src="js/sliders.js?v=v12.414"></script>
+    <script src="js/ui.js?v=v12.414"></script>
+    <script src="js/main.js?v=v12.414"></script>
 </body>
 </html>
