@@ -2,10 +2,10 @@
 
 ## Обзор
 Браузерная игра "Society" (деревня, неолит, emergent behavior).
-- **Версия:** v12.639 (единая точка: js/config.js VERSION)
+- **Версия:** v12.643 (единая точка: js/config.js VERSION)
 - **Последнее обновление:** 2026-12-09
-- **JS-файлы:** 23 (production), 346 (tests)
-- **Тесты:** 6707 PASS (node js/tests/run-all.js)
+- **JS-файлы:** 23 (production), 347 (tests)
+- **Тесты:** 6710 PASS (node js/tests/run-all.js)
 - **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
 
 ## Модульная структура
@@ -25,7 +25,7 @@
 - **js/ui.js** — updateUI() оркестратор (UI_SECTIONS), renderDonut(), renderBalance(), renderLog()
 - **js/slider-input.js** — laborTotal(), setSlider(), pinFood(), clampSliderValue()
 - **js/slider-render.js** — sliderSpecs(), renderSliders(), syncSlider()
-- **js/slider-cache.js** — SLIDER_ROOT_CACHE, SLIDER_ELS
+- **js/slider-cache.js** — SLIDER_ROOT_CACHE (#sliders, #sl-food), SLIDER_ELS + sliderLabelEl/sliderBtnEl/invalidateSliderEls
 - **js/buttons.js** — renderUpgradeButtons(): кнопки апгрейдов (UPGRADES таблица)
 
 ### Actions (действия)
@@ -36,7 +36,7 @@
 
 ### Utilities
 - **js/main.js** — точка входа: setInterval, tickFlash() (пульс UI в момент тика)
-- **js/tick-cycle.js** — визуализация цикла тика (часы с дугей)
+- **js/tick-cycle.js** — визуализация цикла тика (часы с дугей): CYCLE_MS (= CONFIG.TICK_MS, единая точка), DASH_LEN (= CONFIG.TICK_CYCLE.DASH_LEN), getCycleEl(), initTickCycle(), resetTickCycle(), resetCycleAnim(paint, hand, state), resetCycleStyle(paint, hand), cycleDomCache + invalidateTickCycleCache()
 - **js/stick.js** — палки (stickProduction/stickConsumption/stickBonusLabor — derived)
 
 ## Ключевые контракты
@@ -75,7 +75,7 @@ gameTick():
 - **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
 - **js/tests/bug-detector.js** — fuzzing + invariants (500 seeds × 20 ticks, < 0.1s, в suite с v12.536)
 - **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
-- **js/tests/*.js** — 346 тестовых файлов (unit, boundary, integration)
+- **js/tests/*.js** — 347 тестовых файлов (unit, boundary, integration)
 
 ### Типы тестов
 - **Unit** — чистые функции (computeFood, sciCost, fmtTick)
@@ -225,6 +225,9 @@ gameTick():
 - **v12.635** — task 339: test-manager-dispatch-refactor — split _dispatch into sub-functions (CODING_RULES 2)
 - **v12.638** — task 349: research-log-drift-detection — check_research_log_drift.py + task_manager logs task creation
 - **v12.639** — task 350: cleanup-research-log-task-refs — 4 устаревшие записи clarified (task 343), drift check 0 orphaned
+- **v12.640** — task 351: docs-arch-sync — test count 6707→6710, tick-cycle.js API + slider-cache описание, header v12.640
+- **v12.642** — task 353: tick-cycle-docs — architecture.md: полный API tick-cycle.js (CYCLE_MS, DASH_LEN, resetCycleAnim, resetCycleStyle), header v12.642
+- **v12.643** — task 354: magic-numbers-audit — 100 → CONFIG.UI.PERCENT в buttons.js (yield upgrade text), header v12.643
 
 ## Ограничения
 - **Запрещено:** новые механики, сущности, геймдизайн (баланс, формулы)
@@ -232,4 +235,4 @@ gameTick():
 - **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
 
 ---
-*Документация обновлена: 2026-12-09 (v12.639)*
+*Документация обновлена: 2026-12-09 (v12.643)*
