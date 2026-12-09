@@ -349,6 +349,14 @@ const files = ['bug-detector.js', 'smoke.js','hintcap_boundary.js','sim.js','sli
 'test_scale_roles_down.js',
 // v12.610 (task 254): test_gamejs_purity — gameTick() purity boundary (GT-P1..P6: state-only mutation, API keys, log format, lastTick shape)
 'test_gamejs_purity.js',
+// v12.611 (task 265): test-slider-input-lifecycle — slider event listener lifecycle, destroy cleanup, handler recreation
+'test-slider-input-lifecycle.js',
+// v12.618 (task 266): tickdelta_core_coverage_boundary — прямые тесты tickMovement + tdRowCls edge cases
+'tickdelta_core_coverage_boundary.js',
+// v12.620 (task 270): test-slidercache-direct-boundary — прямые unit-тесты slider-cache.js SC1-SC15
+'test-slidercache-direct-boundary.js',
+// v12.621 (task 271): test-tickcycle-direct-boundary — прямые unit-тесты tick-cycle.js TC1-TC16
+'test-tickcycle-direct-boundary.js',
 ];
 let pass = 0, fail = 0, failedFiles = [];
 

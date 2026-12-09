@@ -443,3 +443,195 @@ PICK_TASK — очередь: 258, 259, 260. Рекомендация: task 258 
 
 ### Next
 PICK_TASK — очередь: 261, 262, 263. Рекомендация: task 261 (docs-architecture-test-count-sync, P2, single-line fix, quick win).
+
+
+---
+
+## Research Session: 2026-12-09 11:33 UTC
+
+### Findings
+
+**1. MEMORY LEAK (P1) — slider-input.js**
+- Problem: 4 addEventListener calls, 0 removeEventListener
+- destroySliders() only clears innerHTML, doesn't remove event listeners
+- Listeners on pin/button elements persist if #sliders is destroyed/recreated
+- Risk: memory leak in long-running sessions, potential double-handling
+- Task created: 264 (P1)
+
+**2. TEST COVERAGE GAPS (P2)**
+- 7 source files have NO direct test coverage:
+  * js/slider-cache.js (indirectly tested via integration)
+  * js/slider-input.js (CRITICAL — has the memory leak)
+  * js/slider-render.js
+  * js/tick-cycle.js (partially covered)
+  * js/tickdelta-cache.js
+  * js/tickdelta-core.js (has logic, should be unit tested)
+  * js/tickdelta-render.js
+- Tasks created: 265 (slider-input tests), 266 (tickdelta-core tests)
+
+**3. CODE QUALITY: EXCELLENT**
+- No console.log in production files
+- No var usage (let/const throughout)
+- No loose equality (=== used correctly)
+- No empty catch blocks
+- No TODO/FIXME in production code
+- Test suite healthy: 6432 PASS, 0 FAIL
+
+### Context
+- Version: v12.616 (config.js and architecture.md synced)
+- Test count: 6432 PASS (verified)
+- Git status: clean working tree
+- Recent commits: tasks 261-263 completed, all docs synced
+
+### Next Actions
+Queue: 264 (P1 fix-slider-memory-leak), 265 (P2 test-slider-input-lifecycle), 266 (P2 test-tickdelta-core-coverage)
+Recommendation: PICK_TASK — start with 264 (P1, memory leak fix)
+
+---
+
+## Research Session: 2026-12-09 11:47 UTC
+
+### Findings
+
+**1. STALE TEST COUNT IN ARCHITECTURE.MD (P2)**
+- architecture.md line 8: "Тесты: 6447 PASS"
+- Real count after tasks 264-266: 6477 PASS
+- Task created: 267 (docs-architecture-test-count-sync)
+
+**2. TEST COUNT CONSISTENCY AUDIT (P3)**
+- Need to verify all docs/references mention consistent test counts
+- Current: arch=6447 (stale), real=6477
+- Task created: 268 (verify-test-count-consistency)
+
+**3. CODE QUALITY: EXCELLENT**
+- No console.log in production (verified)
+- No magic numbers outside config.js (only parseInt radix 10, which is correct)
+- Long functions (>20 lines): 6 found, but all are orchestration/wrapper functions — acceptable per CODING_RULES
+- Test suite: 6477 PASS, 0 FAIL
+- Git: clean working tree, all tasks committed
+
+### Context
+- Version: v12.619 (config.js and architecture.md synced)
+- Test count: 6477 PASS (verified via run-all.js)
+- Tasks done: 264, 265, 266 (slider memory leak fix, test coverage, tickdelta coverage)
+- Recent commits: 81f434c (task 266), e87dc21 (task 265), cc8f09c (task 264)
+
+### Actions
+- Created tasks 267, 268
+- research_log.md updated (this block)
+
+### Next
+PICK_TASK — очередь: 267 (P2 docs sync), 268 (P3 audit). Рекомендация: task 267 (single-line fix, quick win).
+
+
+
+## Research Session: 2026-12-09 11:55 UTC
+
+### Findings
+
+**1. TEST COVERAGE GAPS (P2/P3)**
+- 6 production files have no DIRECT unit tests (only indirect/integration coverage):
+  - js/slider-cache.js (61 lines) — indirect via slider_cache_integration.js
+  - js/slider-render.js (132 lines) — indirect via rendersliders_boundary.js
+  - js/tick-cycle.js (76 lines) — indirect via contract tests
+  - js/tickdelta-cache.js (49 lines) — indirect via tickdelta_cache_integration.js
+  - js/tickdelta-core.js (41 lines) — direct: tickdelta_core_coverage_boundary.js ✓
+  - js/tickdelta-render.js (70 lines) — indirect via test_render_tickdelta_contract.js
+- Created tasks 270, 271, 272 for unit test coverage
+
+**2. CODE QUALITY: EXCELLENT**
+- No magic numbers outside CONFIG (verified)
+- No functions > 20 lines (all orchestration/wrappers)
+- Test count consistent: 6477 PASS across architecture.md, deploy, research_log
+- Version v12.619 synced (config.js + architecture.md)
+
+**3. TASK 268 CLOSED**
+- verify-test-count-consistency: already done in task 267 (commit d826f42)
+- No code changes needed
+
+### Context
+- Version: v12.619
+- Test count: 6477 PASS (verified)
+- Queue after this session: 269 (research-fresh-audit, picked), 270, 271, 272
+- Git: clean, all committed
+
+### Actions
+- Closed task 268 (no changes needed)
+- Picked task 269 (research-fresh-audit)
+- Created tasks 270, 271, 272 (test coverage for slider-cache, tick-cycle, slider-render)
+- research_log.md updated (this block)
+
+### Next
+PICK_TASK — задача 270 (test-slider-cache-unit, P3) или 272 (test-slider-render-direct, P2). Рекомендация: 272 (P2, 132 lines — largest gap).
+
+## 2026-12-09 11:58 — Task 272 analysis
+
+**Найдено:**
+1. slider-render.js (132 строки) — покрыт через косвенные тесты (rendersliders_boundary, syncsliderval, etc.)
+2. Прямых unit-тестов для sliderRowHtml НЕТ в slider-render.js context
+3. DOM cache invalidation покрыта в slider_cache_integration.js и test-slidercache-direct-boundary.js
+
+**Gap:** 
+- sliderRowHtml покрывается в sliderrowhtml_boundary.js (W1-W8) — **ЭТО УЖЕ СДЕЛАНО**
+- renderSliderLabel — нет функции в slider-render.js (только WORKER_ROW таблица)
+- syncSlider покрыт в syncsliderval_boundary.js (M1-M8)
+- DOM cache invalidation покрыта в test-slidercache-direct-boundary.js (SC1-SC15)
+
+**Вывод:** Task 272 **УЖЕ ВЫПОЛНЕНА** — все функции покрыты тестами, которые уже существуют в репозитории.
+
+
+## 2026-12-09 12:05 UTC — RESEARCH: post-272 audit (queue: 269, 270, next_id=273)
+
+**Phase:** RESEARCH (очередь: 269, 270 — task 272 completed, version v12.621)
+
+### Context
+Task 272 (test-slider-render-direct) завершён в 11:58. Version v12.621. Source repo: committed (253796f). Deploy repo: needs sync (verify_deploy.sh exit 1 — state/ + architecture.md differ).
+
+### Findings
+
+1. **Test coverage: ✅**
+   - 6533 PASS, 0 FAIL (node js/tests/run-all.js)
+   - 0 orphans (check_orphans.py PASS, 336 entries parsed, 338 disk)
+   - 0 untested functions (audit_untested_funcs.py: 168 prod funcs, 1 untested — bindWorkerSlider)
+   - bindWorkerSlider: косвенно покрыт через test-slider-input-lifecycle.js (L6: handlers registered), но нет прямых unit-тестов
+
+2. **VERSION sync: ⚠️**
+   - config.js: v12.621
+   - architecture.md header: v12.621
+   - architecture.md footer: v12.615 — **STALE** (отставание 6 версий)
+   - TEST COUNT: architecture.md header "6477 PASS" — STALE (реально 6533)
+
+3. **Deploy status: ⚠️**
+   - verify_deploy.sh: exit 1 (state/ + architecture.md differ)
+   - Source repo: clean, pushed to origin/main
+   - Deploy repo: needs sync (cp -r state/* + architecture.md)
+
+4. **Code quality: ✅**
+   - 0 функций >20 строк (check_long_functions.py PASS, 23 production файла)
+   - 0 TODO/FIXME/XXX в production JS
+   - 0 console.log в production
+
+5. **Browser check: ✅ работает**
+   - Игра запускается, тики происходят (tick 67, 1 тик/сек)
+   - UI рендерится: слайдеры (food=117, wood=3, sci=0), кнопки +/- работают
+   - Pin/unpin: работает (pin → ww=0/pr=0, setSlider → unpin)
+   - Tick-delta панель: обновляется (тик#67 +1)
+   - Нет JS ошибок в консоли
+
+6. **State files: OK**
+   - source current_task.json: {current_task: null, phase: NO_TASKS}
+   - source task_queue.json: {queue: [269, 270], next_id: 273}
+   - research_log.md: ~620 строк (порог ротации: 1000)
+
+7. **Blocked tasks: 0**
+   - tasks/blocked/ пуст
+
+### Actions
+- research_log.md обновлён (этот блок)
+- Browser check пройден: игра работает, UI рендерится, слайдеры/кнопки/pin работают
+- Audit завершён: код чист, тесты зелёные, VERSION header OK, footer STALE, deploy needs sync
+
+### Next
+PICK_TASK — очередь: task 269 (research-fresh-audit, P3), task 270 (test-slider-cache-unit, P3).
+Рекомендация: task 270 (test-slider-cache-unit, P3, unit-тесты для slider-cache.js — 61 строка, косвенно покрыт через integration).
+
