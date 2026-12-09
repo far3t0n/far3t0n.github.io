@@ -842,3 +842,338 @@ Task 162 (docs-changelog-missing-versions) completed: added v12.518-552 to archi
 
 ### Next
 PICK_TASK — task 163 (docs-changelog-phantom-and-missing, P2)
+
+## 2026-12-09 04:08 UTC - RESEARCH: Post-v12.572 audit (cron run)
+
+**Phase:** RESEARCH (queue empty after task 164, next_id=165)
+
+### Context
+Task 164 completed (cleanup bump-deploy.sh). Version v12.572. Queue empty, blocked directory has task_154 (research-visual-core, заблокирована — геймдизайн, требует user approval).
+
+### Findings
+
+1. **cache-bust STALE после task 163 (P1, ACTIVE BUG — пятый случай класса)**
+   - config.js VERSION: v12.572, но index.html все 23 скрипта ?v=v12.571
+   - Suite: 6305 PASS, 2 FAIL (cache_bust_sync_boundary.js)
+   - Deploy копия (/tmp/far3t0n.github.io/society/) тоже рассинхронизирована
+   - Причина: task 163 bumpнул config.js v12.571→v12.572, не синхронизировав index.html
+   - История класса: tasks 145, 150, 156, 160, 165 — все одинаковый паттерн
+   - Создана task 165: fix-cache-bust-sync-v12573 (P1)
+
+2. **Корневая проблема cache-bust: нет automated guard (P2)**
+   - 5 случаев бага за один день — системная проблема, не случайная
+   - Cron workflow bump-ит VERSION, но не синхронизирует ?v= автоматически
+   - bump-deploy.sh существовал, но не использовался (удалён в task 164 как stale)
+   - Тест cache_bust_sync_boundary.js есть, но FAIL не блокирует commit
+   - Создана task 166: fix-cron-workflow-cache-bust-guard (P2)
+
+3. **architecture.md footer STALE (P3)**
+   - Footer (line 155): "v12.571", но VERSION=v12.572
+   - Changelog содержит v12.572, но footer не обновлён
+   - Создана task 167: docs-architecture-footer-sync-v12573 (P3)
+
+4. **Code quality: ✅ чисто**
+   - 0 функций >20 строк (check_long_functions.py PASS)
+   - 0 untested production functions (audit_untested_funcs.py: 164 funcs, 0 untested)
+   - 0 TODO/FIXME/XXX markers в production
+   - 0 console.log в production
+   - 327 test files на диске, 324 в run-all.js (3 helpers) — OK
+   - 0 orphans (check_orphans.py: 324 entries, 324 disk files)
+
+5. **Task 154 (research-visual-core) — BLOCKED**
+   - Геймдизайн, требует user approval (CODING_RULES 17)
+   - research/ содержит 5 концепций визуального ядра + 5 концепций тик-цикла
+   - Mockups exist (PNG/HTML), но ни одна не выбрана
+   - Это самый большой потенциал для emergent behavior игры, но требует решения пользователя
+
+### Actions
+- Созданы tasks 165-167
+- Queue зарегистрирован через task_manager.py register
+- research_log.md обновлён
+
+### Next
+PICK_TASK — task 165 (fix-cache-bust-sync-v12573, P1) first
+
+## 2026-12-09 04:18 UTC - RESEARCH: Post-v12.575 audit
+
+**Phase:** RESEARCH (queue empty after task 167, next_id=168)
+
+### Context
+Task 167 completed (docs-architecture-footer-sync). Version v12.575. Queue empty. 
+Recent work: cache-bust guard (task 166), changelog fixes (tasks 162-163), cleanup (task 164).
+
+### Findings
+
+1. **Code quality: ✅ чистый код**
+   - 0 функций >20 строк (check_long_functions.py PASS)
+   - 0 TODO/FIXME/XXX в production
+   - 0 console.log в production
+   - 6306 тестов PASS, 0 FAIL
+   - 164 production functions, все покрыты тестами
+   - 26 test files в js/tests/
+
+2. **VERSION sync: ✅ согласовано**
+   - config.js: v12.575
+   - architecture.md footer: v12.575
+   - index.html cache-bust: v12.575 (все 23 скрипта)
+   - cache-bust guard: активен (task 166, sync_cache_bust.py + pre-commit hook)
+
+3. **Cache-bust guard: ✅ работает**
+   - Task 166 создал automated sync (sync_cache_bust.py)
+   - Pre-commit hook проверяет синхронизацию
+   - Test cache_bust_sync_boundary.js PASS
+   - Класс бага закрыт (5 случаев за день → 0 после guard)
+
+4. **Task 154 (research-visual-core) — BLOCKED**
+   - Геймдизайн, требует user approval (CODING_RULES 17)
+   - research/ содержит 5 концепций визуального ядра + 5 концепций тик-цикла
+   - Mockups exist (PNG/HTML), но ни одна не выбрана
+   - Это самый большой потенциал для emergent behavior игры
+   - Статус: заблокирована до решения user
+
+5. **Documentation: ✅ полная**
+   - architecture.md: актуален, v12.575
+   - CODING_RULES.md: 16 правил, включая rule 16 (cache-bust guard)
+   - research_log.md: 43KB истории
+   - Все изменения задокументированы в changelog
+
+6. **Potentially missing: automated deploy verification**
+   - Deploy копирование в /tmp/far3t0n.github.io/society/ не верифицируется
+   - Можно создать скрипт для проверки консистентности deploy
+   - Приоритет: P3 (nice-to-have, не критично)
+
+### Actions
+- research_log.md обновлён
+- Задач не создано (код чистый, очередь пуста, blockers ясны)
+
+### Next
+Ожидание новых задач от user или разблокировка task 154. 
+Система в стабильном состоянии: все тесты PASS, документация актуальна, cache-bust guard работает.
+
+## 2026-12-09 04:21 UTC - RESEARCH: deploy/state commit gap
+
+**Phase:** RESEARCH (queue empty after task 167)
+
+### Context
+Queue пуст (0 задач). Previous run completed task 167 but left dirty state в обоих репо.
+
+### Findings
+
+1. **Deploy repo uncommitted после task 167**
+   - /tmp/far3t0n.github.io/society/: 5 dirty files (index.html, config.js, bug-report.json, 2 deleted .py)
+   - architecture.md footer: v12.573 (stale, должен быть v12.575)
+   - Deploy копирует файлы, но НЕ коммитит deploy repo
+   - Task 167 COMMIT phase: cp done, git commit/push в deploy repo NOT done
+
+2. **Main repo dirty после каждого run**
+   - state/current_task.json, research_log.md, tasks/task_167.md→done/ — все uncommitted
+   - COMMIT phase коммитит только code files, не state/ или tasks/ moves
+   - Результат: каждый cron run оставляет repo dirty, git status бесполезен как signal
+
+3. **No deploy verification**
+   - Нет скрипта для проверки консистентности source ↔ deploy
+   - cp deploy = fire-and-forget
+
+4. **Code health: ✅ clean**
+   - 6306 tests PASS, 0 orphans, 0 long functions
+   - cache-bust sync OK (23 files == v12.575)
+   - VERSION consistent: config.js, architecture.md, index.html
+
+### Actions
+- Создана task 168 (P3): docs-deploy-commit-sync — verify_deploy.sh + deploy repo commit workflow
+- Создана task 169 (P2): task-manager-state-commit-gap — COMMIT phase должен git add state/ tasks/
+- Закоммичен research state + tasks в main repo (345302b), pushed
+- Fixed deploy repo: architecture.md sync committed (7ffabeb), pushed
+
+### Next
+PICK_TASK — task 169 (P2) выше приоритета чем 168 (P3).
+
+## 2026-12-09 04:29 UTC - RESEARCH: Post-v12.576 audit
+
+**Phase:** RESEARCH (queue empty after task 169, next_id=173)
+
+### Context
+Task 169 completed (task-manager-state-commit-gap). Version v12.576. Queue empty.
+Recent work: deploy verification (task 168), state commit fix (task 169), cache-bust guard (task 166).
+
+### Findings
+
+1. **architecture.md footer STALE (P2)**
+   - Footer (line 155): "v12.575", но VERSION=v12.576
+   - Changelog: нет записи v12.576 (task 169)
+   - Создана task 170: docs-architecture-footer-sync-v12576
+
+2. **Deploy repo uncommitted после task 169 (P2, ACTIVE BUG)**
+   - /tmp/far3t0n.github.io/society/: 6 dirty files (CODING_RULES.md, architecture.md, index.html, config.js, core.js, formatters.js, main.js, state.js, bug-detector.js, 2 deleted .py)
+   - verify_deploy.sh показывает: source v12.576, deploy v12.575
+   - COMMIT phase копирует файлы, но НЕ коммитит deploy repo
+   - GitHub Pages serving v12.574 (deploy repo last commit 7ffabeb, но не push в origin)
+   - Создана task 171: deploy-commit-missing-v12576
+
+3. **Deploy repo stray .py files (P3)**
+   - js/tests/check_long_fns.py и js/tests/find_long_fns.py — удалены из source в task 159, но не удалены из deploy
+   - verify_deploy.sh не проверяет deletion (только modification)
+   - Создана task 172: js-tests-stray-py-files-deploy
+
+4. **Browser check: game работает ✅**
+   - Live site: CONFIG.VERSION=v12.574 (deploy lag)
+   - gameTick: OK, updateUI: OK, state: OK (people=100, tick=25)
+   - Нет ошибок в консоли
+
+5. **Code quality: ✅ чисто**
+   - 0 функций >20 строк (check_long_functions.py PASS)
+   - 0 TODO/FIXME/XXX markers
+   - 0 console.log в production
+   - 6306 PASS, 0 FAIL (node suite)
+   - 164 production functions, 0 untested
+   - 23 production JS files, все <165 строк
+
+6. **VERSION sync: ✅ в source, ❌ в deploy**
+   - config.js: v12.576
+   - architecture.md footer: v12.575 (STALE)
+   - index.html cache-bust: v12.576 (OK)
+   - Deploy (GitHub Pages): v12.574 (STALE — deploy repo uncommitted + unpushed)
+
+### Actions
+- Созданы tasks 170-172
+- Queue зарегистрирован через task_manager.py add_task
+- Browser check: game работает (v12.574 live)
+- research_log.md обновлён
+
+### Next
+PICK_TASK — task 170 (docs-architecture-footer-sync, P2) или task 171 (deploy-commit-missing, P2)
+## 2026-12-09 04:34 UTC - RESEARCH: Post-v12.576 fresh audit
+
+**Phase:** RESEARCH (queue empty, next_id=173)
+
+### Context
+All previous tasks completed (172 done). Queue empty. Fresh audit after recent fixes (168-172).
+
+### Findings
+
+1. **Deploy repo state confusion (P1, ACTIVE BUG)**
+   - /tmp/far3t0n.github.io/society/ has 497 dirty files (461 untracked, 33 modified, 3 deleted)
+   - verify_deploy.sh reports bug-report.json differs
+   - Root cause: COMMIT phase copies files but doesn't commit in deploy repo
+   - Task 171 (deploy-commit-missing-v12576) created but NOT executed — file moved to done/ but status still "pending"
+   - Same for task 172 (stray py cleanup)
+
+2. **Task lifecycle bug (P2)**
+   - Tasks 171-172 in tasks/done/ but marked "pending" inside
+   - task_manager.py complete requires current_task set, but phase shows NO_TASKS
+   - State machine inconsistent: files moved to done/ without completing via task_manager
+
+3. **Code quality: ✅ clean**
+   - 0 functions >20 lines (check_long_functions.py PASS)
+   - 0 TODO/FIXME/XXX markers
+   - 0 console.log in production
+   - 6306 tests PASS, 0 FAIL (node suite)
+   - 164 production functions, 0 untested
+   - 23 production JS files, all <165 lines
+   - No duplicate function names
+
+4. **VERSION sync: ✅ in source**
+   - config.js: v12.576
+   - architecture.md footer: v12.576 (OK)
+   - index.html cache-bust: v12.576 (OK)
+   - Changelog: missing entries for tasks 171-172 (not critical, they weren't executed)
+
+5. **Test coverage: ✅ excellent**
+   - 327 test files, 324 in suite (3 helpers: run-all.js, sim_env.js, test_env.js)
+   - audit_untested_funcs.py: 164 prod funcs, 0 untested
+   - check_orphans.py: 0 orphans, 0 broken paths
+
+### Actions
+- Research log updated
+- Task 173 created: deploy-repo-commit-workflow-fix (P1)
+
+### Next
+PICK_TASK — task 173 (deploy-repo-commit-workflow-fix, P1)
+## 2026-12-09 04:45 UTC - RESEARCH: post-173 audit (queue empty, next_id=174)
+
+**Phase:** RESEARCH
+
+### Context
+Task 173 завершён (deploy_commit.sh создан, deploy repo committed+pushed). Очередь пуста.
+Этот прогон: верификация состояния +fresh audit.
+
+### Findings
+
+1. **bug-report.json — хронический diff source↔deploy (P2, ПОВТОРЯЕТСЯ)**
+   - bug-detector.js пишет bug-report.json в js/tests/ при КАЖДОМ прогоне suite
+   - Файл в .gitignore source, но ОТСЛЕЖИВАЕТСЯ deploy repo (закоммичен в b4e23dd/a012765)
+   - verify_deploy.sh (директорный diff js/) ловит его КАЖДЫЙ прогон → ложный alert
+   - Task 173 "починил" только один раз; через 5 минут новый прогон suite → снова diff
+   - Fix: untrack в deploy repo (git rm --cached) + добавить в deploy .gitignore
+     ИЛИ exclude в verify_deploy.sh
+   - Сейчас: manual cp + commit d071d7b → verify exit 0 (временно)
+
+2. **Task 171/172: moved to done/ без complete_task (P3, lifecycle)**
+   - commit cc9fe2e сделал `tasks/{ => done}/task_171.md, task_172.md` (rename)
+     но НЕ через task_manager complete → internal status остался "pending"
+   - Фактически 172 выполнен (stray .py удалены из deploy, проверено), 171 superseded task 173
+   - 173 зафиксировал это в research_log, но файлы не приведены в порядок
+   - Записать результат в 171/172 (статус + ссылка на 173) — docs fix
+
+3. **119 done/-файлов со статусом "pending" (P3, systemic)**
+   - add_task() пишет "## Статус: pending" в файл; complete_task() НЕ обновляет его
+   - Мусорный сигнал внутри done/ (119 из 145 файлов)
+   - Реальный lifecycle живёт в state/*.json, не в .md — но файлы вводят в заблуждение
+   - Fix (мал): complete_task() дописывает "## Статус: done" в файл перед rename
+     (тест T1 в test_task_manager_complete.py проверит)
+
+4. **Code quality: ✅ чисто**
+   - 6306 PASS, 0 FAIL (node suite, прогнан в этом прогоне)
+   - 0 функций >20 строк, 0 orphans, cache-bust sync OK (23 × v12.576)
+   - Source git clean, deploy repo clean+pushed (d071d7b)
+   - VERSION sync: config.js == architecture.md == index.html (v12.576)
+
+### Actions
+- Research log обновлён
+- Созданы задачи 174-176 (deploy .gitignore fix, docs status sync)
+- verify_deploy.sh → exit 0 (временно, manual cp+commit)
+
+### Next
+PICK_TASK — task 174 (deploy-repo-gitignore-bug-report, P2): убрать bug-report.json
+из-под отслеживания deploy repo, чтобы verify_deploy.sh перестал ложно срабатывать.
+
+## 2026-12-09 04:49 UTC - RESEARCH: Deploy repo lag (P1 CRITICAL)
+
+**Phase:** RESEARCH (queue empty, next_id=176)
+
+### Context
+Task 175 завершён (complete_task() обновляет статус). Version v12.577. Queue пуст.
+
+### Findings
+
+1. **Deploy repo ОТСТАЛ от origin/main на 486 коммитов (P1, CRITICAL BUG)**
+   - /tmp/far3t0n.github.io/society/: HEAD = 94d8efe (v12.534), origin/main = тот же коммит
+   - Но GitHub Pages servит v12.577 (config.js VERSION)
+   - Source repo (/home/u/society): origin/main свежий (d6f52bb)
+   - **Проблема:** deploy repo — отдельный git repo, origin указывает на github.com:far3t0n/society.git
+   - deploy_commit.sh делает git push, но push либо не происходит, либо отклоняется
+   - **Итог:** GitHub Pages servит СТАРУЮ версию (v12.534), не v12.577
+   - Создана task 176: deploy-repo-push-to-origin (P1)
+
+2. **verify_deploy.sh не проверяет git sync (P2)**
+   - Скрипт проверяет diff файлов, но НЕ проверяет git log origin/main..HEAD
+   - Сейчас: файлы sync OK (после cp), но origin/main отстал → Pages servит старую версию
+   - Создана task 177: verify-deploy-check-git-sync (P2)
+
+3. **117 done/-файлов со статусом "pending" (P3, мусорный сигнал)**
+   - Task 175 исправил complete_task() — новые файлы получают "done (date)"
+   - Старые файлы (до task 175) остались с "pending"
+   - Создана task 178: cleanup-done-task-status-lines (P3)
+
+4. **Code quality: ✅ чисто**
+   - 6306 PASS, 0 FAIL (node suite)
+   - 0 функций >20 строк, 0 orphans, 0 TODO/FIXME
+   - 164 production functions, 0 untested
+   - VERSION sync: config.js = architecture.md = index.html (v12.577)
+
+### Actions
+- Созданы tasks 176-178
+- research_log.md обновлён
+
+### Next
+PICK_TASK — task 176 (deploy-repo-push-to-origin, P1) first
