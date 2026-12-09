@@ -1,19 +1,19 @@
 {
   "queue": [
     {
-      "id": 221,
-      "file": "/home/u/society/tasks/task_221.md",
-      "title": "fix-cache-bust-sync-v12598",
-      "priority": "P1",
-      "status": "blocked"
+      "id": 227,
+      "file": "/home/u/society/tasks/task_227.md",
+      "title": "refactor-resetTickCycle-length",
+      "priority": "P3",
+      "status": "pending"
     },
     {
-      "id": 223,
-      "file": "/home/u/society/tasks/task_223.md",
-      "title": "fix-taskmanager-block-queue-items",
-      "priority": "P2",
+      "id": 228,
+      "file": "/home/u/society/tasks/task_228.md",
+      "title": "docs-verify-deploy-path",
+      "priority": "P3",
       "status": "pending"
     }
   ],
-  "next_id": 224
+  "next_id": 229
 }
