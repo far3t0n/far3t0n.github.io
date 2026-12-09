@@ -1,5 +1,11 @@
 {
-  "current_task": null,
-  "phase": "NO_TASKS",
-  "last_updated": "2026-12-09T06:47:48.774239"
+  "current_task": {
+    "id": 205,
+    "file": "/home/u/society/tasks/task_205.md",
+    "title": "docs-changelog-sync-v12.586-589",
+    "priority": "P2",
+    "status": "testing"
+  },
+  "phase": "TEST",
+  "last_updated": "2026-12-09T06:53:33.887972"
 }
