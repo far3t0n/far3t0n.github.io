@@ -53,13 +53,8 @@ class TaskManager:
         with open(self.queue_file, 'w') as f:
             json.dump(queue_data, f, indent=2)
     
-    def add_task(self, title, description, priority="P2", steps=None):
-        """Добавить задачу в очередь"""
-        queue_data = self.load_queue()
-        task_id = queue_data["next_id"]
-        
-        task_file = self.tasks_dir / f"task_{task_id:03d}.md"
-        
+    def _generate_task_content(self, task_id, title, description, steps=None):
+        """Сгенерировать content для task файла"""
         content = f"""# Task {task_id:03d}: {title}
 
 ## Цель
@@ -76,21 +71,31 @@ class TaskManager:
                 content += f"{i}. [ ] {step}\n"
         else:
             content += "1. [ ] TBD\n"
-        
+
         content += f"""
 ## Критерии
 - Тесты PASS
 - Browser check (если UI)
 
 ## Статус: pending
-## Приоритет: {priority}
+## Приоритет: {self._current_priority}
 ## Создано: {datetime.now().strftime('%Y-%m-%d %H:%M')}
 """
-        
+        return content
+
+    def add_task(self, title, description, priority="P2", steps=None):
+        """Добавить задачу в очередь"""
+        queue_data = self.load_queue()
+        task_id = queue_data["next_id"]
+        self._current_priority = priority  # сохраняем для _generate_task_content
+
+        task_file = self.tasks_dir / f"task_{task_id:03d}.md"
+        content = self._generate_task_content(task_id, title, description, steps)
+
         task_file.parent.mkdir(parents=True, exist_ok=True)
         with open(task_file, 'w') as f:
             f.write(content)
-        
+
         queue_data["queue"].append({
             "id": task_id,
             "file": str(task_file),
@@ -99,45 +104,48 @@ class TaskManager:
             "status": "pending"
         })
         queue_data["next_id"] += 1
-        
+
         self.save_queue(queue_data)
         return task_id
     
+    def _parse_task_file(self, task_file):
+        """Прочитать title и priority из task файла. Возвращает (title, priority)."""
+        with open(task_file) as f:
+            first_line = f.readline().strip()
+        # Ожидается: "# Task 116: test-buildupgradebtnhtml-boundary"
+        if ':' in first_line:
+            title = first_line.split(':', 1)[1].strip()
+        else:
+            title = task_file.stem
+
+        priority = "P2"  # default
+        with open(task_file) as f:
+            for line in f:
+                if 'Приоритет:' in line:
+                    priority = line.split(':')[1].strip()
+                    break
+        return title, priority
+
     def register_existing_tasks(self):
         """Зарегистрировать существующие task_*.md файлы в очереди (для sync disk↔queue)"""
         queue_data = self.load_queue()
         existing_ids = {t["id"] for t in queue_data["queue"]}
-        
+
         # Найти все task_*.md в tasks/ (не в done/)
         task_files = sorted(self.tasks_dir.glob("task_*.md"))
-        
+
         for task_file in task_files:
             # Извлечь ID из имени файла (task_116.md → 116)
             try:
                 task_id = int(task_file.stem.split('_')[1])
             except (IndexError, ValueError):
                 continue
-            
+
             if task_id in existing_ids:
                 continue
-            
-            # Прочитать title из первой строки файла
-            with open(task_file) as f:
-                first_line = f.readline().strip()
-                # Ожидается: "# Task 116: test-buildupgradebtnhtml-boundary"
-                if ':' in first_line:
-                    title = first_line.split(':', 1)[1].strip()
-                else:
-                    title = task_file.stem
-            
-            # Прочитать priority из файла (ищем "## Приоритет: P3")
-            priority = "P2"  # default
-            with open(task_file) as f:
-                for line in f:
-                    if 'Приоритет:' in line:
-                        priority = line.split(':')[1].strip()
-                        break
-            
+
+            title, priority = self._parse_task_file(task_file)
+
             queue_data["queue"].append({
                 "id": task_id,
                 "file": str(task_file),
@@ -145,11 +153,11 @@ class TaskManager:
                 "priority": priority,
                 "status": "pending"
             })
-        
+
         # Обновить next_id если нужно
         max_id = max([t["id"] for t in queue_data["queue"]] + [queue_data["next_id"] - 1])
         queue_data["next_id"] = max_id + 1
-        
+
         self.save_queue(queue_data)
         return len(task_files)
     
@@ -181,116 +189,145 @@ class TaskManager:
             state["current_task"]["status"] = status
             self.save_current(state)
     
-    def complete_task(self, task_id):
-        """Завершить задачу. Возвращает True если успех, False иначе"""
+    def _find_task(self, task_id):
+        """Найти задачу в current_task ИЛИ в очереди. Возвращает task dict или None."""
         state = self.load_current()
         current = state.get("current_task")
         # Ищем в current_task ИЛИ в очереди (fix task 147: task_manager.py pick
         # не сохраняет current_task, если задача была выбрана напрямую)
-        task = None
         if current and current["id"] == task_id:
-            task = current
-        else:
-            queue_data = self.load_queue()
-            task = next((t for t in queue_data["queue"] if t["id"] == task_id), None)
-        if task:
-            # Task 175: обновить статус-строку перед rename в done/
-            task_file = Path(task["file"])
-            done_dir = self.tasks_dir / "done"
-            done_dir.mkdir(parents=True, exist_ok=True)
-            
-            done_file = done_dir / task_file.name
-            if task_file.exists():
-                # Task 175: до rename — обновить "## Статус: pending" → "## Статус: done"
-                status_line = f"## Статус: done ({datetime.now().strftime('%Y-%m-%d')})"
-                try:
-                    with open(task_file, 'r') as f:
-                        task_content = f.read()
-                    
-                    # Ищем и заменяем строку статуса (если есть)
-                    if "## Статус: pending" in task_content:
-                        task_content = task_content.replace("## Статус: pending", status_line)
-                    else:
-                        # Если строки нет — добавляем в конец перед последним пустым
-                        lines = task_content.rstrip().split('\n')
-                        lines.insert(-1, status_line)
-                        task_content = '\n'.join(lines)
-                    
-                    with open(task_file, 'w') as f:
-                        f.write(task_content)
-                except Exception as e:
-                    # Не блокировать complete при ошибке записи
-                    print(f"Warning: failed to update task status: {e}")
-                
-                task_file.rename(done_file)
-            
-            # Обновляем очередь
-            queue_data = self.load_queue()
-            queue_data["queue"] = [t for t in queue_data["queue"] if t["id"] != task_id]
-            self.save_queue(queue_data)
-            
-            # Сбрасываем current
-            state["current_task"] = None
-            state["phase"] = "NO_TASKS"
-            self.save_current(state)
-            return True
-        return False
+            return current
+        queue_data = self.load_queue()
+        return next((t for t in queue_data["queue"] if t["id"] == task_id), None)
+
+    def _update_status_line(self, task_file):
+        """Task 175: обновить '## Статус: pending' → '## Статус: done' перед rename.
+        Если строки нет — добавить в конец. Ошибки записи не блокируют complete."""
+        status_line = f"## Статус: done ({datetime.now().strftime('%Y-%m-%d')})"
+        try:
+            with open(task_file, 'r') as f:
+                task_content = f.read()
+
+            # Ищем и заменяем строку статуса (если есть)
+            if "## Статус: pending" in task_content:
+                task_content = task_content.replace("## Статус: pending", status_line)
+            else:
+                # Если строки нет — добавляем в конец перед последним пустым
+                lines = task_content.rstrip().split('\n')
+                lines.insert(-1, status_line)
+                task_content = '\n'.join(lines)
+
+            with open(task_file, 'w') as f:
+                f.write(task_content)
+        except Exception as e:
+            # Не блокировать complete при ошибке записи
+            print(f"Warning: failed to update task status: {e}")
+
+    def _move_to_done(self, task_file):
+        """Task 175: обновить статус-строку и переместить task файл в done/."""
+        done_dir = self.tasks_dir / "done"
+        done_dir.mkdir(parents=True, exist_ok=True)
+
+        done_file = done_dir / task_file.name
+        if task_file.exists():
+            self._update_status_line(task_file)
+            task_file.rename(done_file)
+
+    def _remove_from_queue(self, task_id):
+        """Удалить задачу из очереди."""
+        queue_data = self.load_queue()
+        queue_data["queue"] = [t for t in queue_data["queue"] if t["id"] != task_id]
+        self.save_queue(queue_data)
+
+    def complete_task(self, task_id):
+        """Завершить задачу. Возвращает True если успех, False иначе"""
+        task = self._find_task(task_id)
+        if not task:
+            return False
+
+        self._move_to_done(Path(task["file"]))
+        self._remove_from_queue(task_id)
+
+        # Сбрасываем current
+        state = self.load_current()
+        state["current_task"] = None
+        state["phase"] = "NO_TASKS"
+        self.save_current(state)
+        return True
     
+    def _archive_blocked_task_file(self, task):
+        """Task 206: переместить task файл в done/blocked/ для трассировки."""
+        task_file = Path(task["file"])
+        blocked_dir = self.tasks_dir / "done" / "blocked"
+        blocked_dir.mkdir(parents=True, exist_ok=True)
+        if task_file.exists():
+            task_file.rename(blocked_dir / task_file.name)
+
+    def _mark_blocked_in_queue(self, task_id, reason):
+        """Task 206: пометить задачу blocked в очереди (не удалять — для истории)."""
+        queue_data = self.load_queue()
+        for t in queue_data["queue"]:
+            if t["id"] == task_id:
+                t["status"] = "blocked"
+                t["block_reason"] = reason
+        self.save_queue(queue_data)
+
+    def _is_blocked_current(self, task_id):
+        """Task 206: проверить что current_task == task_id"""
+        state = self.load_current()
+        return state["current_task"] and state["current_task"]["id"] == task_id
+
+    def _block_current_task(self, task_id, reason):
+        """Task 206: пометить blocked и сбросить current"""
+        state = self.load_current()
+        task = state["current_task"]
+        task["status"] = "blocked"
+        task["block_reason"] = reason
+        self._archive_blocked_task_file(task)
+        self._mark_blocked_in_queue(task_id, reason)
+        # Сбросить current → фаза пойдёт дальше (PICK_TASK или RESEARCH)
+        state["current_task"] = None
+        state["phase"] = "PICK_TASK"
+        self.save_current(state)
+
     def block_task(self, task_id, reason):
         """Заблокировать задачу. Возвращает True если успех, False иначе.
         v12.539 (fix-taskmanager-block-deadlock): block должен очищать current_task,
         иначе get_next_phase() вечно возвращает ROLLBACK (deadlock). Блокировка =
         отказ от задачи: файл остаётся на месте (со статусом blocked), current сбрасывается."""
-        state = self.load_current()
-        if state["current_task"] and state["current_task"]["id"] == task_id:
-            task = state["current_task"]
-            task["status"] = "blocked"
-            task["block_reason"] = reason
-            # Сохранить blocked-задачу в tasks/done/blocked/ (для трассировки)
-            task_file = Path(task["file"])
-            blocked_dir = self.tasks_dir / "done" / "blocked"
-            blocked_dir.mkdir(parents=True, exist_ok=True)
-            if task_file.exists():
-                task_file.rename(blocked_dir / task_file.name)
-            # Обновить очередь (пометить blocked, не удалять — для истории)
-            queue_data = self.load_queue()
-            for t in queue_data["queue"]:
-                if t["id"] == task_id:
-                    t["status"] = "blocked"
-                    t["block_reason"] = reason
-            self.save_queue(queue_data)
-            # Сбросить current → фаза пойдёт дальше (PICK_TASK или RESEARCH)
-            state["current_task"] = None
-            state["phase"] = "PICK_TASK"
-            self.save_current(state)
+        if self._is_blocked_current(task_id):
+            self._block_current_task(task_id, reason)
             return True
         return False
+    
+    def _phase_for_status(self, status):
+        """Task 206: фаза для статуса задачи."""
+        if status == "pending":
+            return "IMPLEMENT"
+        elif status == "testing":
+            return "TEST"
+        elif status == "in_progress":
+            return "IMPLEMENT"
+        elif status == "blocked":
+            return "ROLLBACK"
+        else:
+            return "COMMIT"
+    
+    def _phase_for_queue(self, queue_data):
+        """Task 206: фаза когда нет current task — по очереди."""
+        if queue_data["queue"]:
+            return "PICK_TASK"
+        else:
+            return "RESEARCH"
     
     def get_next_phase(self):
         """Определить следующую фазу"""
         state = self.load_current()
         
         if state["current_task"]:
-            task = state["current_task"]
-            status = task.get("status", "pending")
-            
-            if status == "pending":
-                return "IMPLEMENT"
-            elif status == "testing":
-                return "TEST"
-            elif status == "in_progress":
-                return "IMPLEMENT"
-            elif status == "blocked":
-                return "ROLLBACK"
-            else:
-                return "COMMIT"
+            return self._phase_for_status(state["current_task"].get("status", "pending"))
         else:
-            # Проверяем очередь
-            queue_data = self.load_queue()
-            if queue_data["queue"]:
-                return "PICK_TASK"
-            else:
-                return "RESEARCH"
+            return self._phase_for_queue(self.load_queue())
     
     def log_research(self, findings):
         """Записать результаты исследования"""
@@ -301,78 +338,108 @@ class TaskManager:
             f.write("\n")
 
 
+def _cmd_phase(tm):
+    """Команда phase: показать текущую фазу"""
+    print(tm.get_next_phase())
+
+
+def _cmd_pick(tm):
+    """Команда pick: взять задачу из очереди"""
+    task = tm.pick_task()
+    if task:
+        print(f"Picked task {task['id']}: {task['title']}")
+    else:
+        print("No tasks in queue")
+
+
+def _cmd_complete(tm, task_id):
+    """Команда complete <id>: завершить задачу"""
+    if tm.complete_task(task_id):
+        print(f"Task {task_id} completed")
+        # Task 169: git add state/ tasks/ architecture.md перед коммитом
+        import subprocess
+        repo_root = Path(__file__).parent
+        subprocess.run(["git", "add", "state/", "tasks/", "architecture.md"], cwd=repo_root)
+    else:
+        print(f"Task {task_id} not completed (no current task or id mismatch)")
+
+
+def _cmd_block(tm, task_id, reason):
+    """Команда block <id> <reason>: заблокировать задачу"""
+    tm.block_task(task_id, reason)
+    print(f"Task {task_id} blocked: {reason}")
+
+
+def _cmd_status(tm):
+    """Команда status: показать статус"""
+    state = tm.load_current()
+    print(f"Phase: {state['phase']}")
+    if state['current_task']:
+        print(f"Current task: {state['current_task']['id']} - {state['current_task']['title']}")
+        print(f"Status: {state['current_task'].get('status', 'pending')}")
+    else:
+        print("Current task: None")
+
+
+def _cmd_queue(tm):
+    """Команда queue: показать очередь задач"""
+    queue_data = tm.load_queue()
+    print(f"Queue ({len(queue_data['queue'])} tasks):")
+    for task in queue_data['queue']:
+        print(f"  {task['id']}: {task['title']} [{task['priority']}] ({task['status']})")
+
+
+def _cmd_register(tm):
+    """Команда register: синхронизировать очередь с task_*.md на диске"""
+    n = tm.register_existing_tasks()
+    print(f"Registered {n} task files from disk into queue")
+
+
+def _print_usage():
+    """Показать справку по командам"""
+    print("Usage: task_manager.py <command> [args]")
+    print("Commands:")
+    print("  phase          - показать текущую фазу")
+    print("  pick           - взять задачу из очереди")
+    print("  complete <id>  - завершить задачу")
+    print("  block <id> <reason> - заблокировать задачу")
+    print("  status         - показать статус")
+    print("  queue          - показать очередь")
+    print("  register       - синхронизировать очередь с task_*.md на диске")
+
+
 def main():
-    """CLI interface"""
+    """CLI interface — dispatcher"""
     import sys
-    
+
     tm = TaskManager()
-    
+
     if len(sys.argv) < 2:
-        print("Usage: task_manager.py <command> [args]")
-        print("Commands:")
-        print("  phase          - показать текущую фазу")
-        print("  pick           - взять задачу из очереди")
-        print("  complete <id>  - завершить задачу")
-        print("  block <id> <reason> - заблокировать задачу")
-        print("  status         - показать статус")
-        print("  queue          - показать очередь")
-        print("  register       - синхронизировать очередь с task_*.md на диске")
+        _print_usage()
         return
-    
+
     cmd = sys.argv[1]
-    
+
     if cmd == "phase":
-        print(tm.get_next_phase())
-    
+        _cmd_phase(tm)
     elif cmd == "pick":
-        task = tm.pick_task()
-        if task:
-            print(f"Picked task {task['id']}: {task['title']}")
-        else:
-            print("No tasks in queue")
-    
+        _cmd_pick(tm)
     elif cmd == "complete":
         if len(sys.argv) < 3:
             print("Usage: task_manager.py complete <task_id>")
             return
-        task_id = int(sys.argv[2])
-        if tm.complete_task(task_id):
-            print(f"Task {task_id} completed")
-            # Task 169: git add state/ tasks/ architecture.md перед коммитом
-            import subprocess
-            repo_root = Path(__file__).parent
-            subprocess.run(["git", "add", "state/", "tasks/", "architecture.md"], cwd=repo_root)
-        else:
-            print(f"Task {task_id} not completed (no current task or id mismatch)")
-    
+        _cmd_complete(tm, int(sys.argv[2]))
     elif cmd == "block":
         if len(sys.argv) < 4:
             print("Usage: task_manager.py block <task_id> <reason>")
             return
-        task_id = int(sys.argv[2])
-        reason = " ".join(sys.argv[3:])
-        tm.block_task(task_id, reason)
-        print(f"Task {task_id} blocked: {reason}")
-    
+        _cmd_block(tm, int(sys.argv[2]), " ".join(sys.argv[3:]))
     elif cmd == "status":
-        state = tm.load_current()
-        print(f"Phase: {state['phase']}")
-        if state['current_task']:
-            print(f"Current task: {state['current_task']['id']} - {state['current_task']['title']}")
-            print(f"Status: {state['current_task'].get('status', 'pending')}")
-        else:
-            print("Current task: None")
-    
+        _cmd_status(tm)
     elif cmd == "queue":
-        queue_data = tm.load_queue()
-        print(f"Queue ({len(queue_data['queue'])} tasks):")
-        for task in queue_data['queue']:
-            print(f"  {task['id']}: {task['title']} [{task['priority']}] ({task['status']})")
-    
+        _cmd_queue(tm)
     elif cmd == "register":
-        n = tm.register_existing_tasks()
-        print(f"Registered {n} task files from disk into queue")
-    
+        _cmd_register(tm)
     else:
         print(f"Unknown command: {cmd}")
 
