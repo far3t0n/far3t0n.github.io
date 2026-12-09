@@ -1,4 +1,12 @@
 {
-  "queue": [],
-  "next_id": 116
+  "queue": [
+    {
+      "id": 132,
+      "file": "/home/u/society/tasks/task_132.md",
+      "title": "docs-architecture-sync-v12.551",
+      "priority": "P3",
+      "status": "pending"
+    }
+  ],
+  "next_id": 133
 }
