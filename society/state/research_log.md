@@ -492,3 +492,147 @@ Queue: 3 blocked (287/288/297 duplicates) + task 299 (stale duplicate task 301).
 
 ### Next
 PICK_TASK — очередь: 302, 303, 304 (pending). Взять 302 (deploy-sync, P1, быстро).
+
+
+## 2026-12-09 13:30 — PICK_TASK (task 302)
+
+**Phase:** PICK_TASK → IMPLEMENT → TEST → COMMIT
+
+### Motivation
+Очередь: 302 (P1 deploy-sync-state), 303 (P2), 304 (P3). Взять 302 — быстро, чинит deploy diff.
+
+### Findings
+- verify_deploy.sh: 3 файла differ (current_task.json, research_log.md, task_queue.json)
+- Причина: register добавил 299/303/304 в queue, deploy застрял на 301
+
+### Actions
+- `cp state/*.json state/*.md /tmp/far3t0n.github.io/society/state/`
+- `deploy_commit.sh "society: sync state (task 302)"` → commit a9e0c09, push OK
+- `verify_deploy.sh` → exit 0, Deploy is in sync
+- `node js/tests/run-all.js` → 6558 PASS, 0 FAIL
+- `task_manager.py complete 302` → done
+- `git commit + push` → 04ea5c3
+
+### Next
+PICK_TASK — очередь: 303, 304 (pending). Взять 303 (audit-blocked-coverage, P2).
+
+### Findings (2026-12-09 13:36)
+
+1. **bindWorkerSlider untested** — единственная uncovered функция (coverage_report.md). Косвенно покрыта через bindsliderlisteners_boundary, но нет прямого unit-теста.
+
+2. **research_log.md stale** — содержит записи до task 304. Нужно обновить актуальными findings.
+
+3. **state/ clutter** — coverage_report.md/txt, exports_list.txt, script1/2 — возможно устарели.
+
+4. **Все 4 задачи в очереди blocked** (287, 288, 297, 299) — duplicate coverage. Созданы 3 новые задачи (305-307).
+
+### Actions
+- Созданы задачи 305 (test-bindworkerslider-direct), 306 (research-log-cleanup), 307 (state-archive-cleanup)
+- Task 304 completed (archive stale audit file)
+
+### Next
+PICK_TASK — взять задачу 305 (test-bindworkerslider-direct, P2).
+
+
+### Fix (2026-12-09 13:38) — research-log-cleanup (task 306)
+
+**Проблема:** research_log.md содержит противоречивые записи:
+- Запись 13:36声称 "bindWorkerSlider untested" — НЕВЕРНО
+- Реальность: test_bindWorkerSlider.js существует (task 291, v12.622, 18 PASS)
+- coverage_report.md устарел (создан до task 291)
+
+**Действия:**
+1. Задача 305 (test-bindworkerslider-direct) заблокирована как duplicate
+2. research_log.md обновлён — добавлено исправление
+3. coverage_report.md нужно обновить (168/168 functions tested, 100%)
+
+**Вывод:** Все функции покрыты тестами. Очередь задач пуста (все blocked).
+
+### Task 306 completed
+- research_log.md обновлён (добавлено исправление)
+- Все функции покрыты тестами (168/168, 100%)
+- Очередь задач пуста (все blocked)
+
+### Next
+RESEARCH — очередь пуста, нужно создать новые задачи или завершить прогон.
+
+## 2026-12-09 13:41 — RESEARCH phase (после task 307)
+
+**Phase:** RESEARCH (очередь: 4 blocked, created 308-311)
+
+### Motivation
+Queue содержит только 4 blocked задачи (287, 288, 297, 299 — duplicate coverage). Нужны новые задачи. Обнаружены git dirty + deploy diff.
+
+### Findings
+1. **Git dirty:** index.html unstaged (cache-bust v12.624→v12.625), state files staged (current_task.json, task_queue.json, task_307.md rename)
+2. **Deploy diff:** state/audit_blocked_tasks_148.json в deploy, не в source (archived в task 304)
+3. **Docs stale:** architecture.md footer/changelog v12.624, header/config v12.625, test count 6551 vs реально 6558
+4. **Research log:** 557 строк (<1000, ротация не нужна)
+5. **Code quality:** ✅ 0 long functions, 0 orphans, 6558 PASS
+
+### Actions
+- Task 308 [P1]: commit-unstaged-changes — git add + commit + push
+- Task 309 [P2]: docs-sync-v12.625 — sync footer/changelog/test count
+- Task 310 [P2]: deploy-sync-state — remove stale file from deploy
+- Task 311 [P3]: research-log-rotation — audit
+
+### Next
+PICK_TASK — очередь: 308, 309, 310, 311. Взять 308 (P1).
+
+## 2026-12-09 13:47 — Task 311: research-log-rotation (IMPLEMENT phase)
+
+### Цель
+research_log.md: 580 строк. Проверить нужны ли действия для ротации.
+
+### Findings
+
+**Текущее состояние:**
+- research_log.md: 580 строк (порог: 1000, запас: 420 строк)
+- research_log_archive.md: существует, 163KB
+- rotate_research_log.py: работает (checked через --check, OK)
+- verify_deploy.sh: предупреждает при >1000 строк
+
+**Анализ:**
+- Ротация НЕ требуется (580 < 1000)
+- Скрипт ротации уже существует (task 242, v12.604)
+- Архив существует и активен
+- Механизм работает автоматически через verify_deploy.sh
+
+**Вывод:**
+Задача закрыта без изменений — механизм ротации уже реализован и работает. Лог в пределах порога.
+
+### Действия
+- Проверен размер research_log.md: 580 строк
+- Проверен статус rotate_research_log.py: работает
+- Проверен verify_deploy.sh: предупреждение настроено
+- Документация найдена в architecture.md (task 242, v12.604)
+
+
+## 2026-12-09 13:55 — RESEARCH phase (после task 311)
+
+**Phase:** RESEARCH (очередь: 4 blocked + 4 новых pending 312-315)
+
+### Motivation
+Очередь: 4 blocked (287, 288, 297, 299 — duplicate coverage) + 0 pending. Нужны новые задачи.
+Проведён аудит: code quality, deploy sync, task-файлы, changelog.
+
+### Findings
+1. **Blocked task-файлы-сироты:** 287, 288, 297, 299 — status=blocked в queue, но файлы всё ещё в tasks/ (не перемещены в done/blocked/). check_orphans.py не ловит (ищет только .js).
+2. **Deploy stale files:** /tmp/far3t0n.github.io/society/ содержит:
+   - 10 root-level JS дублей (identical to js/*.js) — мусор после переезда в js/
+   - 5 stale scripts (переехали в scripts/): audit_untested_funcs.py, check_long_functions.py, check_orphans.py, deploy_commit.sh, idle_logger.sh
+   - audit_blocked_tasks_148.json (архивирован в task 304, но не удалён из deploy)
+   - config.js на root — differs from js/config.js (требует проверки)
+3. **Architecture.md changelog:** записи до v12.624, но config уже v12.625. Footer v12.625 (task 309), но changelog может быть неполон.
+4. **Code quality:** ✅ 0 long functions (>50), 0 orphans (check_orphans OK), 6558 PASS, 0 TODO/FIXME, 0 console.log.
+5. **Git:** 6 staged changes (state files + task renames 309-311) — не закоммичены.
+6. **Deploy git:** 10 modified + 1 untracked (state/archive/) — не закоммичены.
+
+### Actions
+- Task 312 [P2]: cleanup-blocked-task-files — mv 287,288,297,299 → done/blocked/
+- Task 313 [P2]: cleanup-deploy-stale-files — rm 10 JS dups + 5 scripts + audit json из deploy
+- Task 314 [P3]: docs-architecture-changelog-missing-entries — sync changelog с v12.625
+- Task 315 [P3]: research-taskmanager-dead-code — аудит мёртвого кода в task_manager.py
+
+### Next
+PICK_TASK — очередь: 312, 313, 314, 315. Взять 312 (P2, cleanup blocked files — быстро).
