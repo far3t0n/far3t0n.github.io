@@ -1,11 +1,11 @@
 {
   "current_task": {
-    "id": 337,
-    "file": "/home/u/society/tasks/task_337.md",
-    "title": "research-fuzzing-state-boundaries",
+    "id": 339,
+    "file": "/home/u/society/tasks/task_339.md",
+    "title": "test-manager-dispatch-refactor",
     "priority": "P3",
     "status": "pending"
   },
   "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T15:36:32.480250"
+  "last_updated": "2026-12-09T15:46:42.963849"
 }
