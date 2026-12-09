@@ -1,11 +1,10 @@
 {
   "current_task": {
-    "id": 131,
-    "file": "/home/u/society/tasks/task_131.md",
-    "title": "test-fmttick-boundary-complete",
-    "priority": "P3",
+    "id": 151,
+    "file": "tasks/task_151.md",
+    "title": "fix-block-task-test",
     "status": "pending"
   },
   "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T01:41:50.094798"
+  "last_updated": "2026-12-09T03:16:01.600701"
 }

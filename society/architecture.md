@@ -2,10 +2,10 @@
 
 ## Обзор
 Браузерная игра "Society" (деревня, неолит, emergent behavior).
-- **Версия:** v12.553 (единая точка: js/config.js VERSION)
+- **Версия:** v12.571 (единая точка: js/config.js VERSION)
 - **Последнее обновление:** 2026-12-09
-- **JS-файлы:** 23 (production), 323 (tests)
-- **Тесты:** 5151 PASS (node js/tests/run-all.js)
+- **JS-файлы:** 23 (production), 327 (tests)
+- **Тесты:** 6306 PASS (node js/tests/run-all.js)
 - **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
 
 ## Модульная структура
@@ -65,7 +65,7 @@ gameTick():
 - **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
 - **js/tests/bug-detector.js** — fuzzing + invariants (500 seeds × 20 ticks, < 0.1s, в suite с v12.536)
 - **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
-- **js/tests/*.js** — 323 тестовых файлов (unit, boundary, integration)
+- **js/tests/*.js** — 327 тестовых файлов (unit, boundary, integration)
 
 ### Типы тестов
 - **Unit** — чистые функции (computeFood, sciCost, fmtTick)
@@ -104,6 +104,21 @@ gameTick():
 - **v12.532** — remove dead tddeltaCellCacheTest() (task 092)
 - **v12.536** — bug-detector.js integration (task 100): fuzzing smoke в suite
 - **v12.553** — docs-architecture-sync (task 133): синхронизация статистики файлов и тестов
+- **v12.554** — audit-magic-numbers (task 135): CONFIG.UI.PERCENT=100, заменены магические 100 в pct/core/ui
+- **v12.555** — docs-architecture-sync (task 141): обновление статистики тестов (324 files, 5155 PASS)
+- **v12.556** — fix-runall-orphan-benchmark (task 142 follow-up): benchmark_gametick.js добавлен в suite (был орфан → 3 мета-теста FAIL)
+- **v12.557** — boundary-тесты (task 143): новые edge-case тесты (+2 файла, +1 PASS)
+- **v12.558** — audit-css-inline-styles (task 144): вынести inline-style hint в CSS .hint класс
+- **v12.559** — fix-cache-bust-sync (task 145): синхронизация ?v= в index.html с CONFIG.VERSION
+- **v12.561** — refactor-main-init (task 137): flashTickPanel decomposed → flashTickPanelRows + flashTickPanelDeltas (CODING_RULES 2: ≤20 строк/функцию)
+- **v12.563** — test-flashTickPanelHelpers (task 149): прямые unit-тесты flashTickPanelRows/flashTickPanelDeltas (R1-R3/D1-D4: pulse/cache/throw/idempotent, 7 tests)
+- **v12.564** — fix-runall-inline-comment (task 150): inline comment в run-all.js ломал 59 тестовых файлов
+- **v12.566** — scripts/check_long_functions: единая точка проверки длинных функций (task 152): удалены дубли long_funcs_precise.py, audit_long_funcs.py, long_funcs_scan.py; авто-discovery js/*.js; exit 1 при нарушениях
+- **v12.567** — cleanup-scripts-dir (task 155): 19 одноразовых скриптов → tasks/archive/scripts/, осталось 8 активных
+- **v12.568** — bump cache-bust sync (task 156)
+- **v12.569** — fix-cache-bust-sync (task 157): ?v= в index.html рассинхронизирован с CONFIG.VERSION (третий случай класса: 145, 150, 156)
+- **v12.570** — task-158: fix check_orphans EXCLUDED — bug-detector.js и dom_smoke.js реально в run-all.js, не helpers
+- **v12.571** — fix-cache-bust-sync (task 160): ?v= в index.html рассинхронизирован с CONFIG.VERSION (четвёртый случай класса: 145, 150, 156, 160); обновлён footer v12.569 → v12.571
 
 ## Ограничения
 - **Запрещено:** новые механики, сущности, геймдизайн (баланс, формулы)
@@ -111,4 +126,4 @@ gameTick():
 - **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
 
 ---
-*Документация обновлена: 2026-12-09 (v12.553)*
+*Документация обновлена: 2026-12-09 (v12.571)*

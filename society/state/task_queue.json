@@ -1,12 +1,23 @@
 {
   "queue": [
     {
-      "id": 132,
-      "file": "/home/u/society/tasks/task_132.md",
-      "title": "docs-architecture-sync-v12.551",
-      "priority": "P3",
+      "id": 152,
+      "file": "tasks/task_152.md",
+      "title": "fix-long-funcs-script",
+      "status": "pending"
+    },
+    {
+      "id": 153,
+      "file": "tasks/task_153.md",
+      "title": "docs-architecture-footer-sync",
+      "status": "pending"
+    },
+    {
+      "id": 154,
+      "file": "tasks/task_154.md",
+      "title": "research-visual-core",
       "status": "pending"
     }
   ],
-  "next_id": 133
+  "next_id": 155
 }

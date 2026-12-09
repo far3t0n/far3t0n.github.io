@@ -184,9 +184,18 @@ class TaskManager:
     def complete_task(self, task_id):
         """Завершить задачу. Возвращает True если успех, False иначе"""
         state = self.load_current()
-        if state["current_task"] and state["current_task"]["id"] == task_id:
+        current = state.get("current_task")
+        # Ищем в current_task ИЛИ в очереди (fix task 147: task_manager.py pick
+        # не сохраняет current_task, если задача была выбрана напрямую)
+        task = None
+        if current and current["id"] == task_id:
+            task = current
+        else:
+            queue_data = self.load_queue()
+            task = next((t for t in queue_data["queue"] if t["id"] == task_id), None)
+        if task:
             # Перемещаем в done
-            task_file = Path(state["current_task"]["file"])
+            task_file = Path(task["file"])
             done_dir = self.tasks_dir / "done"
             done_dir.mkdir(parents=True, exist_ok=True)
             
@@ -286,6 +295,7 @@ def main():
         print("  block <id> <reason> - заблокировать задачу")
         print("  status         - показать статус")
         print("  queue          - показать очередь")
+        print("  register       - синхронизировать очередь с task_*.md на диске")
         return
     
     cmd = sys.argv[1]
@@ -333,6 +343,10 @@ def main():
         print(f"Queue ({len(queue_data['queue'])} tasks):")
         for task in queue_data['queue']:
             print(f"  {task['id']}: {task['title']} [{task['priority']}] ({task['status']})")
+    
+    elif cmd == "register":
+        n = tm.register_existing_tasks()
+        print(f"Registered {n} task files from disk into queue")
     
     else:
         print(f"Unknown command: {cmd}")
