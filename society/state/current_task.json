@@ -1,11 +1,5 @@
 {
-  "current_task": {
-    "id": 220,
-    "file": "/home/u/society/tasks/task_220.md",
-    "title": "fix-deploy-sync-v12597",
-    "priority": "P2",
-    "status": "pending"
-  },
-  "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T08:20:13.215198"
+  "current_task": null,
+  "phase": "NO_TASKS",
+  "last_updated": "2026-12-09T08:20:51.139397"
 }
