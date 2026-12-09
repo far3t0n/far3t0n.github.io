@@ -313,7 +313,13 @@ const files = ['bug-detector.js', 'smoke.js','hintcap_boundary.js','sim.js','sli
 'ensuresliderroot_boundary.js',
 'foodlabor_compute_boundary.js',
 // v12.531 (task 095): tickdelta_cache_integration — TD_DELTA_ELS кэш в полной сцене renderTickDelta (I1-I6)
-'tickdelta_cache_integration.js'];
+'tickdelta_cache_integration.js',
+// v12.543 (task 114): config_validation_boundary — CONFIG константы boundary (T1-T5: VERSION/TICK_MS/TICK_CYCLE/UI/numeric validation)
+'config_validation_boundary.js',
+// v12.544 (task 116): test-buildupgradebtnhtml-boundary — unit-тесты buildUpgradeBtnHtml (A1-F2: cache/throw/invalidation/purity)
+'test_buildupgradebtnhtml_boundary.js',
+// v12.545 (task 117): test-applyupgradebtnstate-boundary — unit-тесты applyUpgradeBtnState (A1-A7: maxed/non-maxed/disabled/cost-edge/throw)
+'test_applyupgradebtnstate_boundary.js'];
 let pass = 0, fail = 0, failedFiles = [];
 
 for (const f of files) {
