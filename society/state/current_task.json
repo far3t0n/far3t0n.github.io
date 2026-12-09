@@ -1,11 +1,11 @@
 {
   "current_task": {
-    "id": 189,
-    "file": "/home/u/society/tasks/task_189.md",
-    "title": "fix-python-tests-unittest-discover",
+    "id": 193,
+    "file": "/home/u/society/tasks/task_193.md",
+    "title": "docs-footer-architecture-sync-v12585",
     "priority": "P2",
     "status": "pending"
   },
   "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T05:55:01.472654"
+  "last_updated": "2026-12-09T06:06:28.578918"
 }
