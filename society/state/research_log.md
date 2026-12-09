@@ -757,3 +757,141 @@ Task 223 (block_task queue fix) завершён в 08:31 (commit a96b861). Vers
 
 ### Next
 PICK_TASK — task 224 (docs-footer-drift-v12600, P2): footer sync + changelog v12.599/v12.600
+
+## 2026-12-09 08:44 UTC — PICK_TASK + cleanup zombie tasks
+
+**Phase:** PICK_TASK (очередь: 225, 227, 228)
+**Duration:** ~180s
+**Tasks:** 225 (zombie complete), 227 (blocked), 228 (complete)
+
+### Motivation
+Cron started with queue containing 225, 227, 228. Task 225 was already fixed in commit 720a80d (task_221 → done/blocked/) but complete_task() was never called, leaving zombie file in tasks/. Task 227 claimed resetTickCycle() was 21 lines but actual measurement shows 17 lines (check_long_functions OK). Task 228 requested docs clarification for verify_deploy.sh path.
+
+### Findings
+
+1. **Task 225 zombie file (P3, RESOLVED)**
+   - tasks/task_225.md still present despite commit 720a80d fixing the actual bug
+   - Cause: previous run did git mv task_221 but didn't call complete_task(225)
+   - Fix: registered 225, picked it, completed it → moved to tasks/done/
+
+2. **Task 227 FALSE POSITIVE (P3, BLOCKED)**
+   - Claim: "resetTickCycle() 21 lines" — actual: 17 lines (verified via sed + check_long_functions.py)
+   - check_long_functions.py reports 0 functions >20 lines (23 files scanned)
+   - Decision: blocked task with reason "FALSE POSITIVE: resetTickCycle() = 17 строк (не 21)"
+
+3. **Task 228 docs inconsistency (P3, COMPLETED)**
+   - verify_deploy.sh referenced in architecture.md changelog without path
+   - CODING_RULES.md rule 25 mentions "bash scripts/verify_deploy.sh" but doesn't clarify location
+   - Fix: added "### 4. Deploy Verification" section to architecture.md (line 98-103), clarified path in CODING_RULES.md rule 25
+
+4. **Queue state cleanup**
+   - Before: queue had 225 (zombie), 227, 228
+   - After: queue empty, all tasks resolved (225 done, 227 blocked, 228 done)
+   - Git: 2 commits (c7512b1 zombie cleanup, b018349 docs+block)
+   - Deploy: synced (verify_deploy.sh exit 0)
+
+### Actions
+- Task 225: complete_task() called → tasks/done/task_225.md
+- Task 227: blocked with false-positive reason → tasks/done/blocked/task_227.md
+- Task 228: architecture.md section added + CODING_RULES.md path clarified → tasks/done/task_228.md
+- Git: pushed to origin/main (b018349)
+- Deploy: synced + committed (1a98ec7)
+
+### Next
+RESEARCH — queue empty, need to audit code and create new tasks. Focus areas:
+- tick-cycle.js: 17 lines resetTickCycle (within limit, but could refactor for clarity)
+- check_long_functions.py: 0 violations currently, but regression risk if new code added
+- Deploy sync: verify_deploy.sh passing, but state/current_task.json + task_queue.json change frequently (watch for drift)
+- Test coverage: 6306 PASS, 0 FAIL — healthy, but check_orphans shows 324 parsed vs 326 disk (2 files unregistered?)
+
+## 2026-12-09 08:55 UTC — RESEARCH (cron)
+
+**Phase:** RESEARCH (queue empty after task 229 completed)
+**Duration:** ~180s
+**Tasks:** none created
+
+### Motivation
+Queue empty (task 229 done, 225/227/228 resolved in previous run). Need fresh audit to find improvement targets.
+
+### Findings
+
+1. **Test file count drift (P3, RESOLVED in task 229)**
+   - architecture.md claimed 327 test files, reality: 324 in run-all.js, 326 on disk (327 incl. bug-report.json artifact)
+   - Task 229 fixed: architecture.md now says 324 (matches run-all.js)
+   - Disk shows 326 because: test_env.js + sim_env.js are helpers (not in suite), plus run-all.js itself = 327 total
+   - check_orphans.py correctly reports: parsed=324, disk=326 (excludes helpers via EXCLUDED set)
+   - Status: RESOLVED — docs synced, check_orphans PASS
+
+2. **No long functions (healthy)**
+   - check_long_functions.py: 0 violations (23 files scanned, all ≤20 lines)
+   - Largest files: state.js (163), ui.js (159), slider-input.js (138), main.js (132)
+   - These are multi-function files, not single-function violations
+
+3. **No untested functions (healthy)**
+   - audit_untested_funcs.py: 164 prod functions, 0 untested (all have ≥1 mention in tests)
+
+4. **Version sync (healthy)**
+   - config.js: v12.600
+   - architecture.md header: v12.600
+   - index.html cache-bust: ?v=v12.600
+   - All in sync
+
+5. **Tests PASS (healthy)**
+   - 6306 PASS, 0 FAIL (run-all.js)
+   - bug-detector.json: 0 violations
+
+6. **Deploy sync (healthy)**
+   - verify_deploy.sh: exit 0 (checked in previous run)
+
+### Actions
+- Audited code health: no new issues found
+- Queue empty, ready for next feature/refactor task
+
+### Next
+RESEARCH continues — need to find new improvement targets (tech debt, refactoring opportunities, test gaps). Current state is healthy, but opportunities may exist in:
+- state.js (163 lines): could be split into sub-modules (CODING_RULES 8)
+- ui.js (159 lines): orchestrator, could delegate more to render* functions
+- slider-input.js / slider-render.js: check if split is complete
+- Test coverage: 6306 PASS is good, but check for missing edge cases
+
+### Tasks Created (2026-12-09 08:56 UTC)
+- **task_230**: audit-state-js-split (P3) — state.js 163 lines, check split possibility
+- **task_231**: audit-ui-js-delegation (P3) — ui.js 159 lines, check delegation pattern
+- **task_232**: audit-slider-split-completeness (P3) — slider-input.js + slider-render.js, check split completeness
+
+### Next
+PICK_TASK — взять task 230 (audit-state-js-split). Это архитектурный аудит: проверить стоит ли делить state.js на подмодули.
+
+## 2026-12-09 09:05 — Task 230 Complete: state.js split audit
+
+### Decision
+**Task 230 (audit-state-js-split): CLOSED as "keep as-is" (Option C)**
+
+state.js (163 lines, 20 functions) остаётся без изменений. Split не оправдан.
+
+### Analysis Summary
+- **5 logical groups:** core state, save/load, reset, food math, science
+- **External deps:** CONFIG, prestigeMult, foodCapSlots, stickConsumption, confirmAction, updateUI
+- **Food math coupled to state:** computeFood reads state.people, state.literacyLevel, etc.
+
+### Rationale (Option C: keep as-is)
+1. 163 lines не excessively (20 functions, avg 8 lines/function — CODING_RULES 2 compliant)
+2. Clear single responsibility: game state management (definition + persistence + reset + derived math)
+3. Food math naturally coupled to state (derived calculations)
+4. Split cost > benefit:
+   - Update test_env.js FILES array
+   - Update 20+ test files that reference state.js
+   - Update index.html script tags
+   - Risk of breaking tests
+5. CODING_RULES 8: "one file = one module" ≠ "max 100 lines per file"
+
+### Alternative Options (not taken)
+- **Option A (3 modules):** state-core.js + state-save.js + state-food.js — overkill
+- **Option B (2 modules):** state.js + food-math.js — lower risk but still not justified
+
+### Tests
+- 6306 PASS, 0 FAIL (run-all.js)
+- No code changes → no regression risk
+
+### Next
+PICK_TASK — очередь: task 231 (audit-ui-js-delegation), task 232 (audit-slider-split-completeness)
