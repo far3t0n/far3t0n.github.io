@@ -1,5 +1,11 @@
 {
-  "current_task": null,
-  "phase": "NO_TASKS",
-  "last_updated": "2026-12-09T08:03:26.997914"
+  "current_task": {
+    "id": 217,
+    "file": "/home/u/society/tasks/task_217.md",
+    "title": "fix-deploy-sync-v12596",
+    "priority": "P2",
+    "status": "pending"
+  },
+  "phase": "PICK_TASK",
+  "last_updated": "2026-12-09T08:08:06.628996"
 }
