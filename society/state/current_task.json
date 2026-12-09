@@ -1,5 +1,11 @@
 {
-  "current_task": null,
-  "phase": "NO_TASKS",
-  "last_updated": "2026-12-09T15:48:38.901464"
+  "current_task": {
+    "id": 341,
+    "file": "/home/u/society/tasks/task_341.md",
+    "title": "docs-developer-guide",
+    "priority": "P3",
+    "status": "pending"
+  },
+  "phase": "PICK_TASK",
+  "last_updated": "2026-12-09T15:51:43.633450"
 }
