@@ -1,11 +1,5 @@
 {
-  "current_task": {
-    "id": 200,
-    "file": "/home/u/society/tasks/task_200.md",
-    "title": "fix-png-git-divergence",
-    "priority": "P3",
-    "status": "pending"
-  },
-  "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T06:31:04.387944"
+  "current_task": null,
+  "phase": "NO_TASKS",
+  "last_updated": "2026-12-09T06:36:13.418123"
 }
