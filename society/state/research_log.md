@@ -1,125 +1,101 @@
-# Research Log — Society
+# Research Log - Society Project
 
-## 2026-12-08 23:15 UTC — Cron run completed
+## 2026-12-08 23:49 UTC - Dead Code Audit (Task 094)
 
-**Duration:** ~180s
-**Phase:** ROLLBACK → RESEARCH (очередь пуста)
-**Task:** none (082 blocked, 081 blocked, 080 done, 079 done)
+**Phase:** PICK_TASK → IMPLEMENT (dead code scan)  
+**Task:** 094 - dead-code-audit-scan  
+**Status:** ✅ COMPLETED
 
-**Actions:**
-- Task 079: completed (commit 0cb327c, v12.521 TD_DELTA_ELS DOM-cache)
-- Task 080: completed (commit 7fc1765, docs sync)
-- Task 081: blocked (sliders.js нужен тестам)
-- Task 082: blocked (TD_ROW_ELS cache ломает test contract)
-- research_log.md: обновлён
-- Очередь: 0 задач
+### Scan Results
 
-**Findings:**
-1. tickdelta.js: 230 строк, querySelector ×6/тик в renderTickDeltaPanel
-2. Кэширование ломает тесты (патчат document.querySelector)
-3. sliders.js — пустой реэкспорт, но нужен 6 тестам
+**Files scanned:**
+- 21 production JS files
+- 316 test JS files  
+- 1 index.html
 
-**Next:** RESEARCH — создать новые задачи (переписать тесты для tickdelta_panel или принять overhead)
+**Function analysis:**
+- Total function definitions: 165
+- Dead code (0 references): **0**
+- Single-call functions: **2**
 
-**Version:** v12.521 (architecture.md == config.js ✓)
+### Findings
 
-## 2026-12-08 23:16 UTC — RESEARCH: новые задачи
+✅ **No dead code found** - all 165 functions are referenced at least once
 
-**Motivation:** Очередь пуста. Нужно создать задачи для улучшения кода.
+⚠️ **Single-call functions (potential cleanup candidates):**
+1. `tdRowEl()` in tickdelta.js:149
+2. `tickPanelEl()` in tickdelta.js:38
 
-**Findings:**
-1. tickdelta.js renderTickDeltaPanel: querySelector ×6/тик (td-head, td-prod, td-cons, td-net, td-sci, td-people)
-2. Task 082 заблокирована: TD_ROW_ELS cache ломает test contract
-3. Task 081 заблокирована: sliders.js нужен тестам
-4. research_log.md: 3 записи за сегодня (079, 080, 082)
+These are helper functions called exactly once. They may be:
+- Intentional (extracted for clarity/testability)
+- Candidates for inlining if they add no value
 
-**Actions:**
-- Создана task_083: tickdelta-panel-queryselector-cache (переписать тесты + кэш)
-- Создана task_084: sliders-js-refactor-tests (рефакторинг тестов для удаления sliders.js)
+### Code Quality Assessment
 
-**Next:** PICK_TASK — взять task_083
+- **Module exports:** None found (all functions are global)
+- **Unused constants:** None found
+- **Status:** CLEAN ✅
 
-## 2026-12-08 23:17 UTC — Task 083 IMPLEMENT (tickdelta-panel-queryselector-cache)
+### Recommendations
 
-**Фаза:** IMPLEMENT → TEST → ROLLBACK
+1. No immediate action required - codebase is clean
+2. Review the 2 single-call functions for potential inlining
+3. Consider adding linting rules to catch dead code early
 
-**Motivation:** Task 083 — кэшировать querySelector ×6/тик в renderTickDeltaPanel.
+---
 
-**Findings:**
-1. renderTickDeltaPanel(): `document.querySelector('#tick-delta .' + row.cls)` ×6/тик
-2. Тесты патчат document.querySelector ДО вызова renderTickDeltaPanel
-3. Кэширование TD_ROW_ELS ломает тесты (кэш возвращает старые elements)
+**Next action:** Complete task 094 and move to next task or RESEARCH phase
 
-**Actions:**
-1. Создан кэш TD_PANEL_ELS + TD_ROW_ELS (паттерн v12.521 task-079)
-2. tickPanelEl() + tdRowEl(cls) функции
-3. invalidateTickDeltaPanelCache() для тестов
-4. renderTickDelta: getElementById → tickPanelEl()
-5. renderTickDeltaPanel: querySelector → tdRowEl(cls)
+## 2026-12-08 23:58 UTC - RESEARCH: Stale state + arch drift
 
-**TEST RESULT:** 16 FAIL
-- tickdelta_panel_boundary.js: 13 FAIL (P2-P7)
-- layout.js, tickdelta_render.js, renderdelta_lasttick_boundary.js, test_render_tickdelta_contract.js
+**Phase:** RESEARCH (queue was empty)
 
-**Root cause:**
-Тесты патчат `document.querySelector` ДО вызова renderTickDeltaPanel.
-Новый код кэширует elements при ПЕРВОМ вызове tdRowEl(cls).
-Повторные вызовы возвращают кэш, а не patched querySelector.
-Тесты ждут что каждый вызов пойдёт через document.querySelector.
+### Findings
 
-**ROLLBACK:** git checkout -- js/tickdelta.js
+1. **Uncommitted task-095 move:** git shows `D tasks/task_095.md` + `?? tasks/done/task_095.md` — task completed (v12.533 commit) but file move never committed. Also `state/current_task.json` modified (phase NO_TASKS).
 
-**Вывод:**
-Кэширование querySelector ломает тестовый контракт.
-Нужно либо:
-(a) переписать тесты на invalidate-паттерн (сброс кэша перед каждым тестом)
-(b) оставить querySelector ×6/тик (accept small overhead)
+2. **next_id collision:** state/task_queue.json had next_id=94, but task_095 already existed in done/. New tasks would have collided with existing file names. Fixed: next_id → 96.
 
-**Next:** PICK_TASK — очередь содержит 084 (sliders-js-refactor-tests)
+3. **architecture.md stale test counts:** claims "315 tests / 5922 PASS". Reality: `node js/tests/run-all.js` → **4835 PASS, 0 FAIL**; 317 files in js/tests/ on disk. Lines 7-8, 67, 96 need sync.
 
-## 2026-12-08 23:18 UTC — Task 084 IMPLEMENT (sliders-js-refactor-tests)
+4. **No long functions:** brace-scan of all 21 js/*.js — zero functions >25 lines. CODING_RULES (10-20 lines) respected. (scan tool: scripts/long_funcs_scan.py)
 
-**Фаза:** IMPLEMENT (анализ зависимостей sliders.js)
+5. **No TODO/FIXME/HACK markers** in production code or index.html. Codebase clean per task-094 dead-code audit.
 
-**Motivation:** Task 084 — рефакторинг тестов для удаления sliders.js (пустой реэкспорт).
+### Actions
 
-**Findings:**
-1. sliders.js: 6 строк, пустой реэкспорт (код в slider-cache/render/input)
-2. Ссылки на sliders.js:
-   - index.html:862 (script src)
-   - test_env.js:11 (FILES array)
-   - dom_smoke.js:37 (FILES array)
-   - run-all.js:8 ('sliders.js' в manifest)
-   - 20+ тестовых файлов с комментариями "sliders.js"
-   - layout.js: строковые проверки (slidersJs arrays)
-   - bug-detector.js: files array
+- Created task 94 (P1): commit task-095 done-state + fix next_id
+- Created task 95 (P2): architecture.md test-count sync
+- Fixed next_id 94→96 in task_queue.json
 
-**Actions:**
-- Анализ зависимостей завершён
-- sliders.js нужен тестам (FILES arrays, строковые проверки)
-- Удаление сломает 230+ тестов
+### Next
 
-**Вывод:**
-sliders.js НЕ мёртв — тесты зависят от него.
-Нельзя удалить без рефакторинга всех тестов.
+PICK_TASK — take task 94 (quick git hygiene, unblocks clean state), then 95 (docs sync).
 
-**Next:** PICK_TASK — очередь пуста (083, 084 заблокированы)
+---
 
-## 2026-12-08 23:25 UTC — Task 085 created (tickdelta-panel-queryselector-cache)
+## 2026-12-09 00:00 UTC - RESEARCH: Queue empty after task-094 completion
 
-**Фаза:** RESEARCH → создание задач
+**Phase:** RESEARCH (queue emptied after task-094 commit)
 
-**Motivation:** Очередь пуста. Task 083 (TD_ROW_ELS) создан, но не в очереди. Нужно вернуть его в очередь + создать ещё 1 задачу.
+### Context
+Task 094 (chore: commit task-095 done-state + next_id fix) completed successfully. All test state committed and pushed. Queue now empty.
 
-**Findings:**
-1. Task 083 был создан, но не добавлен в очередь (queue.json пуст)
-2. renderTickDeltaPanel: querySelector ×6/тик — кэшируем через TD_ROW_ELS
-3. Тесты патчат document.querySelector — нужен invalidate-паттерн
-4. Browser check: tick-delta panel classes корректны (pos/neg/zero после gameTick)
+### Findings
 
-**Actions:**
-- Создан task 085: tickdelta-panel-queryselector-cache (P2)
-- Создан task 086: research-ui-cache-invalidation (P3)
-- Очередь: 85, 86
+1. **architecture.md stale test counts:** claims "315 tests / 5922 PASS". Reality: `node js/tests/run-all.js` → **4835 PASS, 0 FAIL**; 317 files in js/tests/ on disk. Lines 7-8, 67, 96 need sync.
 
-**Next:** PICK_TASK — взять task 085 (TD_ROW_ELS кэш)
+2. **No other immediate issues:** dead-code audit clean (task-094), no TODO/FIXME/HACK markers, no functions >25 lines.
+
+3. **next_id now 94** (was 96 before task-094 reset it). Future tasks will create task_094.md, task_095.md etc. — collision risk if those names exist in done/.
+
+### Actions
+
+- Created task 95 (P2): architecture.md test-count sync — verify exact counts, update lines 7-8, 67, 96
+- Research log updated
+
+### Next
+
+PICK_TASK — take task 95 (docs sync, low risk, high value for documentation accuracy)
+
+---
