@@ -11,3 +11,4 @@ society/package-lock.json
 society/scripts/
 society/test_browser_local.py
 society/test_*.py
+society/js/tests/bug-report.json
