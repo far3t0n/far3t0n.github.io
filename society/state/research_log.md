@@ -1376,3 +1376,112 @@ RESEARCH — осмотреть код для новых находок (баг�
 
 ### Next
 PICK_TASK — task 182 (deploy-sync-v12579, P1): закоммитить v12.579 файлы в deploy repo + push
+
+## 2026-12-09 05:40 UTC - RESEARCH: post-185 audit (queue empty, next_id=186)
+
+**Phase:** RESEARCH (queue пуста после task 185, created tasks 186-188)
+
+### Context
+Task 185 завершён (cleanup untracked scripts). Version v12.580. Queue пуста.
+Live site: v12.580 (OK, проверено curl). Deploy repo: clean, HEAD=4ac93b3, origin/main sync. Source repo: clean (git status пустой).
+
+### Findings
+
+1. **architecture.md footer STALE + changelog gaps (P2)**
+   - Footer (line 161): "v12.576", но VERSION=v12.580 (config.js)
+   - Changelog последние записи: v12.577 (task 175). Отсутствуют:
+     - v12.578 — backfill-done-status (task 178, commit 01f9e38)
+     - v12.579 — remove-dead-foodworkers-key (task 180, commit 49dfb6a)
+     - v12.580 — docs-sync-tick-contract (task 183, commit 4e8f2a6) + docs-scienceRate-formula-sync (task 184, commit bb493d4)
+   - Класс бага повторился (footer drift) — см. tasks 153, 161, 167
+
+2. **Deploy repo: bug-report.json tracked (P2, infra)**
+   - bug-detector.js пишет bug-report.json в js/tests/ при КАЖДОМ suite прогоне
+   - Source repo: в .gitignore (OK)
+   - Deploy repo: файл tracked → verify_deploy.sh ловит diff каждый прогон → ложный alert
+   - История: task 174 сделал временный exclude в verify_deploy.sh; корень не закрыт
+   - Fix: git rm --cached + deploy .gitignore (task 187)
+
+3. **verify_deploy.sh не проверяет git sync (P2, tooling)**
+   - Проверяет только diff файлов, НЕ git log HEAD vs origin/main
+   - Прецеденты: task 176 (deploy 7 commits behind), task 182 (486 commits behind) — verify показывал "in sync", Pages servил старую версию
+   - Fix: добавить fetch + rev-list --count HEAD..origin/main (task 188)
+
+4. **Code quality: ✅ чисто**
+   - 6306 PASS, 0 FAIL (node suite, прогнан в этом прогоне)
+   - 0 функций >20 строк, 0 orphans, 0 TODO/FIXME
+   - Live site v12.580 = source = deploy (все sync)
+   - 0 done/-файлов со статусом "pending" (backfill task 178 сработал)
+
+5. **Task 154 (research-visual-core) — BLOCKED**
+   - Геймдизайн, требует user approval (CODING_RULES 17)
+   - 5 концепций визуального ядра + 5 концепций тик-цикла, mockups exist
+   - Статус: заблокирована до решения user
+
+### Actions
+- Созданы задачи 186-188 (docs-footer-sync P2, bug-report-untrack P2, verify-deploy-git-sync P2)
+- research_log.md обновлён (этот блок)
+
+### Next
+PICK_TASK — task 186 (docs-footer-architecture-sync-v12580): docs-only, низкий риск, закрывает footer drift + changelog gaps.
+
+## 2026-12-09 05:51 UTC - RESEARCH: post-188 audit (queue empty → created tasks 189-191)
+
+**Phase:** RESEARCH (queue пуста после task 188, next_id=189)
+
+### Context
+Tasks 186-188 завершены (docs-footer-sync, bug-report-untrack, verify-deploy-git-sync). Version v12.582. Все sync: source = deploy = live (v12.582). Code clean: 6306 PASS, 0 long funcs, 0 orphans, 0 untested.
+
+### Findings
+
+1. **Python tests: unittest discover FAIL (P2, ACTIVE BUG)**
+   - `python3 -m unittest discover tests` → 2 ImportError:
+     - test_task_manager_phase.py: sys.exit(0) на уровне модуля (line 87)
+     - test_task_manager_complete.py: sys.exit(0) на уровне модуля (line ~90)
+   - При прямом запуске (`python3 tests/test_task_manager_phase.py`) → PASS (12 pass)
+   - Причина: скрипты вызывают sys.exit() при import, unittest интерпретирует как ImportError
+   - Прецедент: tests/test_task_manager.py (unittest.TestCase) работает с discover
+   - Risk: CI/workflow может пропускать python tests
+   - Создана task 189: fix-python-tests-unittest-discover
+
+2. **research_log.md вырос до 72KB (P3, hygiene)**
+   - research_log.md: 1426 строк, 72798 bytes
+   - research_log_archive.md: 16KB, последний rotation task 111 (commit b916b90, v12.518)
+   - Записи за 1 день (2026-12-09): ~40 entries
+   - Risk: log становится труднее читать, агент тратит токены на чтение старых записей
+   - Создана task 190: cleanup-research-log-rotation
+
+3. **One-off scripts не удалены (P3, cleanup incomplete)**
+   - create_urgent_fix_task.py (корень, 2.3KB) — ignored, но на диске
+   - scripts/create_task_dead_foodworkers.py (1KB) — ignored, но на диске
+   - Task 185 "закрыл" это только .gitignore-записями — файлы не удалены
+   - Risk: новый агент может запутаться (файлы есть, но ignored)
+   - Создана task 191: remove-ignored-oneoff-scripts
+
+4. **Code quality: ✅ чисто**
+   - 6306 PASS, 0 FAIL (node suite, прогнан в этом прогоне)
+   - 0 функций >20 строк (check_long_functions.py PASS)
+   - 0 orphans, 0 broken paths (check_orphans.py: 324 entries, 324 disk files)
+   - 0 TODO/FIXME/XXX markers
+   - 0 console.log в production
+   - 164 production functions, 0 untested
+   - VERSION sync: config.js = architecture.md = index.html (v12.582)
+   - Deploy sync: ✓ (verify_deploy.sh exit 0)
+
+5. **Python tests: partial**
+   - test_task_manager.py (unittest.TestCase): 4 tests PASS, discover OK
+   - test_task_manager_phase.py (script-style): 12 pass, но discover FAIL (sys.exit)
+   - test_task_manager_complete.py (script-style): 12 pass, но discover FAIL (sys.exit)
+
+6. **Task 154 (research-visual-core) — BLOCKED**
+   - Геймдизайн, требует user approval (CODING_RULES 17)
+   - 5 концепций визуального ядра + 5 концепций тик-цикла, mockups exist
+   - Статус: заблокирована до решения user
+
+### Actions
+- Созданы tasks 189-191 (unittest-discover fix P2, research-log-rotation P3, oneoff-scripts cleanup P3)
+- research_log.md обновлён (этот блок)
+- scripts/create_tasks_20261209_0551.py — generator script (untracked, не нужен в repo)
+
+### Next
+PICK_TASK — task 189 (fix-python-tests-unittest-discover, P2): highest priority (active bug, affects CI).
