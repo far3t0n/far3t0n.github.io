@@ -1,12 +1,12 @@
 {
   "queue": [
     {
-      "id": 236,
-      "file": "/home/u/society/tasks/task_236.md",
-      "title": "unblock-task-179-stale-foodworkers",
+      "id": 238,
+      "file": "/home/u/society/tasks/task_238.md",
+      "title": "task-manager-add-task-cli",
       "priority": "P3",
       "status": "pending"
     }
   ],
-  "next_id": 237
+  "next_id": 239
 }
