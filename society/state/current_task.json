@@ -1,11 +1,5 @@
 {
-  "current_task": {
-    "id": 202,
-    "file": "/home/u/society/tasks/task_202.md",
-    "title": "remove-vestigial-deploy-git",
-    "priority": "P2",
-    "status": "pending"
-  },
-  "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T06:43:01.488793"
+  "current_task": null,
+  "phase": "NO_TASKS",
+  "last_updated": "2026-12-09T06:47:48.774239"
 }
