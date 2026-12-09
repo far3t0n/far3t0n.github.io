@@ -431,3 +431,64 @@ Task 294 completed (fix-phase-blocked-queue). Queue содержит тольк�
 ### Next
 PICK_TASK — очередь: 295, 296, 298 (pending). Взять 295 (P2, deploy sync) или 296 (audit).
 
+
+## 2026-12-09 13:17 — Task 296: audit-research-log-size (PICK_TASK, закрыта как no-op)
+
+### Итог аудита
+- rotate_research_log.py существует и валиден (THRESHOLD=1000, KEEP_LATEST=10)
+- research_log.md: 433 строки / 11 записей — НИЖЕ порога, ротация не нужна
+- research_log_archive.md: 3168 строк — архивный файл уже большой, но это нормально
+- Вывод: задача создана на устаревшем беспокойстве («400+ строк»), фактически порог 1000
+
+### Действия
+- Task 296 заблокирована с причиной (audit done, no-op)
+
+Next: PICK_TASK — следующая задача из очереди (297)
+
+
+## 2026-12-09 13:22 — RESEARCH phase (после task 298)
+
+**Phase:** RESEARCH (очередь: 3 blocked, created 299-300)
+
+### Motivation
+Queue содержит только 3 blocked задачи (287, 288, 297) — все с duplicate coverage. needed новые задачи для PICK_TASK. Обнаружен рассинхрон версий.
+
+### Findings
+1. **VERSION STALE:** config.js v12.624, architecture.md header/footer/changelog v12.623 — отставание 1 версия
+2. **Deploy diff:** verify_deploy.sh exit 0 но "Deploy has differences"
+3. **Tests:** 6558 PASS ✅ (test count OK)
+4. **Queue:** 3 blocked (duplicate coverage), next_id=301
+
+### Actions
+- Task 299 [P2]: docs-architecture-sync-v12.624 — header/footer/changelog sync
+- Task 300 [P2]: deploy-sync-v12.624 — cp после task 299
+
+### Next
+PICK_TASK — очередь: 299, 300 (pending). Взять 299 (docs sync).
+
+
+## 2026-12-09 13:27 — RESEARCH phase (после task 301)
+
+**Phase:** RESEARCH (очередь: 4 blocked, next_id=302)
+
+### Motivation
+Queue: 3 blocked (287/288/297 duplicates) + task 299 (stale duplicate task 301). Нужны новые задачи. Аудит: tooling, deploy, coverage gaps.
+
+### Findings
+1. **Task 299 stale:** идентична закрытой 301 (docs-architecture-sync-v12.624) → blocked duplicate
+2. **Deploy diff:** state/current_task.json + task_queue.json differ (register добавил 299, deploy застрял на 301)
+3. **check_long_functions:** OK (0 нарушений, 23 файла)
+4. **check_orphans:** OK (338 entries, 340 files, 0 orphans)
+5. **formatters domCache:** покрыт (test_formatters_getcachedel_boundary.js)
+6. **pct():** покрыт (3 файла: pct_formatters_boundary, pct_boundary, pct_edge_boundary)
+7. **audit_blocked_tasks_148.json:** устарел (task 099-138), можно архивировать
+
+### Actions
+- Task 299 [P2]: blocked (duplicate 301)
+- Создать 3 задачи:
+  - 302 [P1]: deploy-sync-state — cp state/ в deploy, verify exit 0
+  - 303 [P2]: audit-blocked-coverage — проверить gap в 287/288/297
+  - 304 [P3]: archive-stale-audit — audit_blocked_tasks_148.json → archive
+
+### Next
+PICK_TASK — очередь: 302, 303, 304 (pending). Взять 302 (deploy-sync, P1, быстро).

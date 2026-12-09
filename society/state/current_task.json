@@ -1,11 +1,11 @@
 {
   "current_task": {
-    "id": 295,
-    "file": "/home/u/society/tasks/task_295.md",
-    "title": "docs-sync-research-log-deploy",
-    "priority": "P2",
+    "id": 302,
+    "file": "/home/u/society/tasks/task_302.md",
+    "title": "deploy-sync-state",
+    "priority": "P1",
     "status": "pending"
   },
   "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T13:16:10.242392"
+  "last_updated": "2026-12-09T13:30:03.696646"
 }
