@@ -363,3 +363,60 @@ RESEARCH — создать новые задачи. Направления:
 2. Code optimization: profiling, performance tuning
 3. Documentation: API reference, developer guide
 4. Browser UI check: визуальная валидация
+
+## 2026-12-09 14:56 — RESEARCH: post-324 audit (queue blocked, next_id=325)
+
+**Phase:** RESEARCH (очередь: 4 blocked + 0 pending → RESEARCH по task 294 логике)
+
+**Duration:** ~300s
+
+### Motivation
+Очередь содержала только blocked задачи (287, 288, 297, 299). Фаза = RESEARCH.
+Нужно создать новые задачи для улучшения. Прошлый прогон (14:55) создал tasks 321-324,
+но 321-322 заблокированы как duplicates. Осталось 323 (done), 324 (done).
+
+### Findings
+
+1. **API_REFERENCE.md incomplete:**
+   - Header: "4 модуля, 11 функций"
+   - Реально: state/exports_list.txt = 168 функций в 21 модуле
+   - Gap: API_REFERENCE покрывает только 4 модуля (core, hint, progress, tick-cycle)
+   - Missing: actions, buttons, foodcap, formatters, game, main, prestige, slider-*, state, stick, territory, tickdelta-*, ui
+
+2. **Test count drift:**
+   - architecture.md header: "340 (tests)" / "340 тестовых файлов"
+   - Реально: 342 .js файлов на диске (341 без run-all.js)
+   - run-all.js files[]: 339 записей
+   - check_orphans.py: disk=341, parsed=339, orphans=0 ✅
+   - Расхождение: 342 disk - 1 (run-all) = 341, но files[] = 339 → 2 файла не в suite?
+   - Проверка: test_env.js и sim_env.js — helpers, не в files[] (EXCLUDED)
+   - Итого: 341 - 2 = 339 = files[]. CONSISTENT. Но architecture.md устарел (340).
+
+3. **research_log.md rotation:**
+   - До: 1004 строки (>1000 threshold)
+   - После: 365 строки (rotate_research_log.py выполнен)
+   - Archive: 3798 строки
+
+4. **Deploy sync:**
+   - verify_deploy.sh: research_log.md >1000 (до ротации)
+   - После ротации: synced
+   - Deploy repo: committed + pushed (a4633b1)
+
+5. **Code quality: ✅**
+   - 0 функций >20 строк (check_long_functions.py PASS)
+   - 0 orphans (check_orphans.py PASS)
+   - 0 untested funcs (audit_untested_funcs.py: 168 prod funcs, 0 untested)
+   - Tests: 6590 PASS, 0 FAIL
+
+### Actions
+- research_log.md ротирован (1004→365 строк)
+- Созданы задачи:
+  - 325: docs-api-reference-full (P2) — расширить API_REFERENCE.md до 21 модуля / 168 функций
+  - 326: test-runall-manifest-drift (P2) — ЗАБЛОКИРОВАНА (no drift, 0 orphans confirmed)
+  - 327: docs-arch-test-count-sync (P3) — синхронизировать test count в architecture.md
+- Deploy synced (state/, tasks/, research_log)
+- Git: source committed (ace787c), deploy committed (a4633b1)
+
+### Next
+PICK_TASK — очередь: 325 (pending), 327 (pending). Взять 325 (docs-api-reference-full).
+RESEARCH phase завершена.
