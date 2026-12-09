@@ -1,5 +1,11 @@
 {
-  "current_task": null,
-  "phase": "NO_TASKS",
-  "last_updated": "2026-12-09T07:25:32.145491"
+  "current_task": {
+    "id": 210,
+    "file": "/home/u/society/tasks/task_210.md",
+    "title": "refactor-taskmanager-remaining-funcs",
+    "priority": "P2",
+    "status": "pending"
+  },
+  "phase": "PICK_TASK",
+  "last_updated": "2026-12-09T07:37:11.558691"
 }
