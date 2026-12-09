@@ -636,3 +636,68 @@ research_log.md: 580 строк. Проверить нужны ли действ
 
 ### Next
 PICK_TASK — очередь: 312, 313, 314, 315. Взять 312 (P2, cleanup blocked files — быстро).
+
+## 2026-12-09 13:58 — Task 312: cleanup-blocked-task-files (PICK_TASK → IMPLEMENT → TEST → COMMIT)
+
+**Phase:** PICK_TASK → IMPLEMENT → TEST → COMMIT (полный цикл)
+
+### Motivation
+Задача 312: переместить 4 blocked task-файла (287, 288, 297, 299) из tasks/ в tasks/done/blocked/.
+Быстрая задача — cleanup orphan-файлов.
+
+### Actions
+1. **IMPLEMENT:** mv tasks/task_{287,288,297,299}.md → tasks/done/blocked/
+2. **TEST:** node js/tests/run-all.js → 6558 PASS, 0 FAIL ✅
+3. **COMMIT:**
+   - git add + commit (14 files: 4 renames + 4 new tasks + state updates)
+   - git push origin main → 90e2145
+   - deploy sync: cp state/*.json + blocked files → /tmp/far3t0n.github.io/society/
+   - deploy_commit.sh → 37463f0
+   - task_manager.py complete 312
+
+### Verification
+- check_orphans.py: OK (0 orphans)
+- queue.json: 287, 288, 297, 299 status=blocked ✅
+- tasks/task_*.md: только 313, 314, 315 (новые pending) ✅
+- tasks/done/blocked/: 287, 288, 297, 299 + старые (154, 221, 227, 248, 296, 300, 303, 305) ✅
+
+### Next
+PICK_TASK — очередь: 313 (deploy cleanup P2), 314 (docs P3), 315 (task_manager audit P3).
+Взять 313 (P2, cleanup deploy stale files).
+
+## 2026-12-09 14:02 (Task 315: dead-code audit)
+
+**Мёртвый код task_manager.py:**
+1. `update_task_status()` (строка 186) — 0 вызовов, удалён
+2. `log_research()` (строка 344) — 0 вызовов, удалён
+
+**Не мёртвый код (проверено):**
+- `_archive_blocked_task_file`, `_mark_blocked_in_queue`, `_is_blocked_current`, `_block_current_task` — вызываются из `_block_current_task()`
+- `_update_status_line`, `_replace_or_append_status`, `_move_to_done`, `_remove_from_queue` — вызываются из `complete_task()`
+- `_phase_for_status()` — ветка `blocked → ROLLBACK` мертва после v12.539 (block_task больше не оставляет blocked у current_task), но тесты покрывают этот контракт — оставить
+
+**Дублирование логики block/complete:**
+- `_mark_blocked_in_queue` и `_remove_from_queue` делают одно (удаляют из queue) — но `_mark_blocked_in_queue` помечает статусом, `_remove_from_queue` удаляет. Это не дублирование, а разные операции.
+
+**Вывод:** task_manager.py чист после удаления 2 мёртвых методов. 42 метода, все вызываются.
+
+### Завершение аудита (2026-12-09 14:04)
+
+**Проверки:**
+1. **AST анализ:** 30 class methods + 12 module funcs = 42 функции. Все вызываются внутри файла или из tests/CLI. 0 мёртвых после удаления `update_task_status` и `log_research`.
+2. **py_compile:** OK (синтаксис валиден)
+3. **TaskManager import:** OK (phase=IMPLEMENT, current_task=315)
+4. **Тесты task_manager:** test_task_manager.py, test_task_manager_complete.py, test_task_manager_phase.py существуют, покрывают core API
+5. **Дублирование block/complete:** НЕ НАЙДЕНО — `_mark_blocked_in_queue` (помечает статусом) vs `_remove_from_queue` (удаляет) — разные операции, не дубликаты.
+
+**Итог:**
+- **Мёртвый код:** 2 метода удалены (update_task_status, log_research — 0 вызовов)
+- **Дублирование:** отсутствует
+- **Состояние:** task_manager.py чистый, соответствует CODING_RULES
+
+**Действия:**
+- task_manager.py: 2 метода удалены (git diff shows changes)
+- research_log.md: обновлён (этот блок)
+- Следующая фаза: TEST → COMMIT
+
+**Next:** TEST — запустить все тесты task_manager (test_task_manager.py + test_task_manager_complete.py + test_task_manager_phase.py)
