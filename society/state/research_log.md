@@ -260,3 +260,174 @@ PICK_TASK — очередь пуста (next_id=278), нужно создать
 
 #### Next Steps
 System stable, no immediate issues. Queue empty. Ready for new feature requests or maintenance tasks.
+
+## 2026-12-09 12:43 — RESEARCH: post-289 audit (queue была пуста, создан tasks 284→289)
+
+**Phase:** RESEARCH (очередь пуста после task 285, version v12.621)
+
+### Findings
+
+1. **Orphan task 284:** tasks/task_284.md (research-browser-vision-ui) существовал на диске, но НЕ был в task_queue.json — потерялся при регенерации очереди. Исправлено через `task_manager.py register` (task_manager поддерживает register для синхронизации disk→queue).
+
+2. **Unstaged git changes:** task_283.md, task_285.md перемещены в done/ (rename staged), state/current_task.json и state/task_queue.json modified — не закоммичены. Создана task 286 (commit-unstaged-task-files).
+
+3. **Duplicate coverage обнаружена при создании задач:**
+   - test-formatters-boundary (task 287) → BLOCKED: 7+ существующих файлов тестов формatters
+   - test-clamproles-edge-cases (task 288) → BLOCKED: 10+ существующих файлов тестов clampRoles
+   - Урок: перед созданием задачи проверять `ls js/tests/ | grep -i <keyword>` — coverage часто уже есть
+
+4. **Test coverage: ✅**
+   - 6533 PASS, 0 FAIL (node js/tests/run-all.js, проверено в этом прогоне)
+   - VERSION: v12.621 (config.js, header, footer — синхронно)
+
+5. **Research log:** 262 строки (<1000, ротация не нужна)
+
+### Actions
+- task_284 зарегистрирован обратно в очередь (register)
+- Созданы задачи: 286 (commit-unstaged), 287 (blocked dup), 288 (blocked dup), 289 (audit-task-manager-state-sync)
+- research_log.md обновлён
+
+### Next
+PICK_TASK — очередь: 284 (browser vision UI, P3), 286 (commit, P2), 289 (state-sync audit, P2). Priorитет: 286 (commit unstaged — чистит рабочее дерево).
+
+## 2026-12-09 12:56 — Task 290: audit-code-quality-290 (RESEARCH → PICK_TASK → IMPLEMENT → TEST → COMMIT)
+
+**Phase:** RESEARCH (очередь пуста после task 289, version v12.621)
+
+### Context
+Tasks 287-289 завершены. Version v12.621. Source repo: committed (6199952) + pushed. Tests: 6533 PASS.
+
+### Actions
+1. **RESEARCH:** Создана task 290 (audit-code-quality-290) — проверка кода на 4 критерия
+2. **PICK_TASK:** task 290 picked
+3. **IMPLEMENT:** Аудит production кода:
+   - check_long_functions.py: OK (0 функций >20 строк)
+   - check_orphans.py: OK (0 orphans, 336 entries)
+   - Magic numbers: все через CONFIG (0 hardcoded в production JS)
+   - Дублирование: НЕ НАЙДЕНО (единые точки для sciCost, computeFood, format)
+   - console.log/TODO/FIXME: 0
+4. **TEST:** verify_deploy.sh → EXIT 1 (state differs) → cp sync → EXIT 0
+5. **COMMIT:** 
+   - git commit 6199952: "audit: task 290 code quality audit - all checks passed"
+   - git commit fa0cdaa: "task 290 completed: code quality audit passed"
+   - git push: origin/main updated
+   - Deploy: synced
+
+### Findings
+Код чистый. Все CODING_RULES соблюдены:
+- Функции <20 строк ✅
+- Нет дублирования ✅
+- Magic numbers → CONFIG ✅
+- Guard-throw паттерн ✅
+- DOM-кэш ✅
+- Test coverage 6533 PASS ✅
+
+**Проблем НЕ НАЙДЕНО.**
+
+### Next
+PICK_TASK — очередь пуста (next_id=291), нужна новая задача. Система стабильна.
+
+
+## 2026-12-09 12:57 — Task 290 COMPLETED (audit-code-quality-290)
+
+**Duration:** ~60s (RESEARCH → PICK_TASK → IMPLEMENT → TEST → COMMIT)  
+**Version:** v12.621 (unchanged, no code changes)  
+**Commits:** 6199952, fa0cdaa (pushed to origin/main)
+
+### Audit Results:
+✅ **ALL CHECKS PASSED**
+- Long functions: 0 (check_long_functions.py)
+- Test coverage: 6533 PASS, 0 FAIL (node js/tests/run-all.js)
+- Magic numbers: все через CONFIG (94 строки config.js)
+- Duplicate code: НЕ НАЙДЕНО
+- console.log/TODO/FIXME: 0
+- DOM caching: 9 модулей используют кэш паттерн
+- VERSION sync: config.js = architecture.md = v12.621
+
+### System Status:
+- **Tests:** 6533 PASS ✅
+- **Deploy:** synced (verify_deploy.sh exit 0) ✅
+- **Git:** clean, all pushed ✅
+- **Code quality:** чистый ✅
+
+**Вывод:** Система стабильна, код соответствует CODING_RULES, проблем нет.
+
+
+## 2026-12-09 13:00 — RESEARCH phase
+
+**Duration:** ~120s  
+**Phase:** RESEARCH (очередь была пуста после блокировки 287, 288)
+
+### Motivation
+После task 290 (code quality audit) очередь пуста. Нужно создать новые задачи для улучшения кода.
+
+### Findings
+1. **1 untested функция:** bindWorkerSlider (js/slider-input.js) — косвенное покрытие через bindSliderListeners, но нет прямого unit-теста
+2. **research_log.md dirty:** git status показывает modified, не закоммичен
+3. **architecture.md:** нужно проверить синхронизацию с config.js VERSION
+4. **Код чистый:** 0 длинных функций, 0 orphan tests, 6533 PASS
+
+### Actions
+Созданы задачи:
+- **Task 291** [P2]: test-bindWorkerSlider-direct — прямой unit-тест для единственной untested функции
+- **Task 292** [P2]: docs-architecture-sync-v12.621 — проверка синхронизации VERSION
+- **Task 293** [P1]: cleanup-research-log-dirty — закоммитить research_log.md
+
+### Next
+PICK_TASK — взять задачу 293 (P1, самый приоритетный) или 291 (тест для покрытия)
+
+
+## 2026-12-09 13:09 — Task 294: fix-phase-blocked-queue (PICK_TASK → IMPLEMENT → TEST → COMMIT)
+
+**Duration:** ~180s
+**Version:** v12.623
+
+### Motivation
+phase вернул PICK_TASK, но очередь состоял из 2 blocked задач (287, 288) — pick_task их пропускает, фаза зацикливалась. Нашёл баг в _phase_for_queue: проверял только len(queue), а не наличие pickable задач.
+
+### Findings
+1. **Баг _phase_for_queue:** очередь [blocked, blocked] → фаза PICK_TASK (неправильно, должна быть RESEARCH)
+2. **Deploy stale:** config.js v12.621 vs v12.622 в source — cp не был выполнен после task 292
+3. **cache-bust stale:** index.html ?v=v12.622 после bump до v12.623
+
+### Actions
+1. **RESEARCH:** аудит — все проверки зелёные (6551 PASS, 0 orphans, 0 long funcs), но нашёл баг фазы
+2. **PICK_TASK:** task 293 (устаревший, research_log уже закоммичен) → completed с пояснением; очередь пуста → создана task 294
+3. **IMPLEMENT:**
+   - Тесты T13-T15 в test_task_manager_phase.py: all-blocked→RESEARCH, blocked+pending→PICK_TASK, pick skips blocked
+   - Фикс _phase_for_queue: any(pending) вместо len(queue)
+4. **TEST:** 6551 PASS + 15/15 phase tests PASS
+5. **COMMIT:**
+   - Bump v12.623, sync cache-bust (23 ?v= values)
+   - git commit 6660512 + 1c8b5df, push origin/main
+   - Deploy synced (verify_deploy.sh exit 0)
+   - task 294 completed
+
+### Next
+RESEARCH — очередь пуста, нужна новая задача. Система стабильна, фаза теперь корректна.
+
+
+## 2026-12-09 13:10 — RESEARCH phase
+
+**Duration:** ~180s
+**Phase:** RESEARCH (очередь: 2 blocked задач, next_id=295)
+
+### Motivation
+Task 294 completed (fix-phase-blocked-queue). Queue содержит только 2 blocked задачи (287, 288). needed новые задачи для PICK_TASK.
+
+### Findings
+1. **research_log.md dirty:** git status M state/research_log.md (task 294 findings не закоммичены)
+2. **Deploy рассинхронизирован:** verify_deploy.sh → DIFF in state/ (research_log.md отличается)
+3. **research_log.md вырос:** ~400 строк — проверить нужен ли rotate_research_log.py
+4. **computeFoodDeficit покрыт:** уже есть foodlabor_compute_boundary.js (CD1-CD5) — task 297 created → blocked (duplicate)
+5. **foodCapSlots() кэш:** _foodCapCache в foodcap.js — нет прямых тестов инвалидации (resetState, buyYield)
+
+### Actions
+- Task 295 [P2]: docs-sync-research-log-deploy — commit + deploy sync для research_log.md
+- Task 296 [P2]: audit-research-log-size — проверить rotate_research_log.py
+- Task 297 [P2]: test-slider-input-computeFoodDeficit → BLOCKED (duplicate coverage)
+- Task 298 [P2]: test-foodcap-cache-invalidation — тесты _foodCapCache invalidation
+
+### Next
+PICK_TASK — очередь: 295, 296, 298 (pending). Взять 295 (P2, deploy sync) или 296 (audit).
+
