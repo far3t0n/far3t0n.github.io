@@ -1,10 +1,11 @@
 {
   "current_task": {
-    "id": 151,
-    "file": "tasks/task_151.md",
-    "title": "fix-block-task-test",
+    "id": 163,
+    "file": "/home/u/society/tasks/task_163.md",
+    "title": "docs-changelog-phantom-and-missing",
+    "priority": "P2",
     "status": "pending"
   },
   "phase": "PICK_TASK",
-  "last_updated": "2026-12-09T03:16:01.600701"
+  "last_updated": "2026-12-09T04:03:04.736350"
 }

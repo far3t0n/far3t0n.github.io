@@ -1,23 +1,12 @@
 {
   "queue": [
     {
-      "id": 152,
-      "file": "tasks/task_152.md",
-      "title": "fix-long-funcs-script",
-      "status": "pending"
-    },
-    {
-      "id": 153,
-      "file": "tasks/task_153.md",
-      "title": "docs-architecture-footer-sync",
-      "status": "pending"
-    },
-    {
-      "id": 154,
-      "file": "tasks/task_154.md",
-      "title": "research-visual-core",
+      "id": 164,
+      "file": "/home/u/society/tasks/task_164.md",
+      "title": "cleanup-bump-deploy-script",
+      "priority": "P3",
       "status": "pending"
     }
   ],
-  "next_id": 155
+  "next_id": 165
 }
