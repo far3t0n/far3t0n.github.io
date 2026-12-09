@@ -324,6 +324,8 @@ const files = ['bug-detector.js', 'smoke.js','hintcap_boundary.js','sim.js','sli
 'test_applyupgradebtnstate_boundary.js',
 // v12.546 (task 118): test-tickdelta-cache-selectors-boundary — unit-тесты tdRowEl + tickPanelEl (T1-T6, P1-P5: cache hit/miss/null/invalidation/multi-key)
 'test_tickdelta_cache_selectors_boundary.js',
+// v12.555 (task 258): test-tickdelta-sci-row-boundary + people-row — TD_ROWS sci (rate) и people строки
+'tickdelta_sci_row_boundary.js','tickdelta_people_row_boundary.js',
 // v12.547 (task 119): test-hintel-boundary — unit-тесты hintEl (H1-H6: cache hit/miss/throw/invalidation/multi-key)
 'test_hintel_boundary.js',
 // v12.549 (task 126): test-fmttick-subfuncs-direct — direct unit-тесты подфункций fmtTick (F1-F10: 29 assertions)
@@ -343,6 +345,8 @@ const files = ['bug-detector.js', 'smoke.js','hintcap_boundary.js','sim.js','sli
 'test_save_load_integration.js',
 // v12.611 (task 251): test_clamproles_integration — clampRoles() integration: gameTick×100 + sliders → roles <= people (C1-C10)
 'test_clamproles_integration.js',
+// v12.612 (task 255): test_scale_roles_down — scaleRolesDown: proportional scaling, edge cases, clampRoles integration
+'test_scale_roles_down.js',
 // v12.610 (task 254): test_gamejs_purity — gameTick() purity boundary (GT-P1..P6: state-only mutation, API keys, log format, lastTick shape)
 'test_gamejs_purity.js',
 ];
