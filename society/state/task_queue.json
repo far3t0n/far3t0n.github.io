@@ -1,19 +1,12 @@
 {
   "queue": [
     {
-      "id": 269,
-      "file": "/home/u/society/tasks/task_269.md",
-      "title": "research-fresh-audit",
-      "priority": "P3",
-      "status": "pending"
-    },
-    {
-      "id": 270,
-      "file": "/home/u/society/tasks/task_270.md",
-      "title": "test-slider-cache-unit",
-      "priority": "P3",
+      "id": 274,
+      "file": "/home/u/society/tasks/task_274.md",
+      "title": "deploy-sync-state",
+      "priority": "P2",
       "status": "pending"
     }
   ],
-  "next_id": 273
+  "next_id": 275
 }
