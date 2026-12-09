@@ -183,13 +183,6 @@ class TaskManager:
         
         return None
     
-    def update_task_status(self, task_id, status):
-        """Обновить статус задачи"""
-        state = self.load_current()
-        if state["current_task"] and state["current_task"]["id"] == task_id:
-            state["current_task"]["status"] = status
-            self.save_current(state)
-    
     def _find_task(self, task_id):
         """Найти задачу в current_task ИЛИ в очереди. Возвращает task dict или None."""
         state = self.load_current()
@@ -341,14 +334,6 @@ class TaskManager:
         else:
             return self._phase_for_queue(self.load_queue())
     
-    def log_research(self, findings):
-        """Записать результаты исследования"""
-        self.research_log.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.research_log, 'a') as f:
-            f.write(f"\n## {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
-            f.write(findings)
-            f.write("\n")
-
 
 def _cmd_phase(tm):
     """Команда phase: показать текущую фазу"""
@@ -462,7 +447,13 @@ def _dispatch(tm, cmd, argv):
             title = argv[2]
             desc = argv[3]
             priority = argv[4] if len(argv) > 4 else "P2"
-            steps = argv[5:] if len(argv) > 5 else None
+            # Task 316: steps как один аргумент, разделённый точкой с запятой
+            # CLI: add_task <title> <desc> <priority> "step1;step2;step3"
+            if len(argv) > 5:
+                steps_str = " ".join(argv[5:])
+                steps = [s.strip() for s in steps_str.split(";") if s.strip()]
+            else:
+                steps = None
             fn(tm, title, desc, priority, steps)
         else:
             fn(tm, int(argv[2]), " ".join(argv[3:]))
