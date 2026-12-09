@@ -658,3 +658,78 @@ Task 246 (deploy-push-unpushed-commit) завершён в 09:57. Source repo: s
 
 ### Next
 RESEARCH — очередь пуста (next_id=247), need to create new tasks for improvement.
+
+## 2026-12-09 10:20 UTC — RESEARCH: post-250 audit (queue пуста, next_id=251)
+
+**Phase:** RESEARCH (очередь пуста после task 250, version v12.609)
+
+### Context
+Task 250 (refactor-clamproles-clarity) завершён в 10:18. scaleRolesDown() вынесена из clampRoles(), комментарий упрощён. Tests: 6369 PASS. Source repo: commit ae57d93 + pushed. Deploy repo: commit afccb3b + pushed. Version v12.609.
+
+### Findings
+
+1. **Code quality: ✅ чисто**
+   - 6369 PASS, 0 FAIL (node js/tests/run-all.js)
+   - scaleRolesDown() — 6 строк (CODING_RULES compliance)
+   - clampRoles() — 3 строки (if → scaleRolesDown())
+   - Комментарий упрощён: убраны примеры (ww 60/pr 61.2), оставлен key insight (v3.9 bug fix + v12.117 round-not-floor)
+
+2. **VERSION sync: ✅**
+   - config.js: v12.609
+   - architecture.md header: v12.609
+   - architecture.md footer: v12.609
+   - index.html cache-bust: ?v=v12.609 (все 23 скрипта синхронны)
+
+3. **Deploy sync: ✅**
+   - verify_deploy.sh: exit 0 (synced)
+   - Source repo: clean, pushed to origin/main
+   - Deploy repo: clean, pushed to origin/main
+   - GitHub Pages CDN: кэширует (x-origin-cache HIT), обновится через ~10 минут
+
+4. **State files: OK**
+   - source current_task.json: {current_task: null, phase: NO_TASKS}
+   - source task_queue.json: {queue: [], next_id: 251}
+   - research_log.md: ~650 строк (порог ротации: 1000)
+
+### Actions
+- research_log.md обновлён (этот блок)
+- Task 250 completed → done/
+- Audit завершён: код чист, тесты зелёные, VERSION synced, deploy synced
+
+### Next
+PICK_TASK — очередь пуста (next_id=251), нужно создать новые задачи для улучшения.
+
+## 2026-12-09 10:25 UTC — Task 252: audit-slider-input-clamp (BROWSER CHECK)
+
+**Phase:** IMPLEMENT → TEST (audit, no code changes)
+**Task:** 252 (audit-slider-input-clamp)
+**Duration:** ~120s
+
+### Motivation
+Задача 252: аудит slider-input.js — проверить что clampSliderValue() и setSlider() вызывают clampRoles() при каждом изменении, найти дубли clamp logic. Задача P3, audit-only.
+
+### Browser check (vision_analyze)
+Открыл file:///home/u/society/index.html, выполнил 10 сценариев через js():
+
+**Verified OK:**
+1. setSlider('wood', 1000) → ww=25 (clamp to people/4=25) ✓
+2. setSlider('wood', 30) при people=100 → ww=25 (cap enforced) ✓
+3. Overflow fix: ww=80/pr=80/people=50 → setSlider('wood',10) → ww=0/pr=50 (clampRoles fires) ✓
+4. NaN/Infinity guards: clampSliderValue(NaN)=0, clampSliderValue(Infinity)=0 ✓
+5. String coercion: clampSliderValue("42")=42 ✓
+6. pinFood/unpinFood paths: correct ✓
+7. Food slider: setSlider('food',200) → no-op (pinned, food=labor) ✓
+8. All 4 overflow scenarios (food/wood/sci/unpin) → sum ≤ people ✓
+
+**Findings (non-blocking):**
+1. splitRestLabor(-5) → {wood:-3, priests:0} — latent bug, NOT reachable from production (all callers guard with Math.max(0,...)). Defensive gap only.
+2. clampRoles() doesn't fix negative ww/pr — T8 test documents as "no-op". Negative values can't occur in production.
+3. Wood cap (people/4) only at input time — by design, not a bug.
+
+### Actions
+- Audit complete: no code changes needed
+- Task 252 → ready to complete (no IMPLEMENT step, audit-only task)
+- research_log.md updated
+
+### Next
+COMMIT — task 252 is audit-only, no code changes. Complete task, move to PICK_TASK (tasks 253/254 remain in queue).
