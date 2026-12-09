@@ -2,10 +2,10 @@
 
 ## Обзор
 Браузерная игра "Society" (деревня, неолит, emergent behavior).
-- **Версия:** v12.604 (единая точка: js/config.js VERSION)
+- **Версия:** v12.606 (единая точка: js/config.js VERSION)
 - **Последнее обновление:** 2026-12-09
-- **JS-файлы:** 23 (production), 324 (tests)
-- **Тесты:** 6306 PASS (node js/tests/run-all.js)
+- **JS-файлы:** 23 (production), 329 (tests)
+- **Тесты:** 6320 PASS (node js/tests/run-all.js)
 - **CODING_RULES:** 10-20 строк на функцию, единая точка для констант
 
 ## Модульная структура
@@ -71,7 +71,7 @@ gameTick():
 - **js/tests/test_env.js** — тестовое окружение (mock DOM, API)
 - **js/tests/bug-detector.js** — fuzzing + invariants (500 seeds × 20 ticks, < 0.1s, в suite с v12.536)
 - **js/tests/dom_smoke.js** — JSDOM smoke-тест (настоящий DOM из index.html)
-- **js/tests/*.js** — 324 тестовых файлов (unit, boundary, integration)
+- **js/tests/*.js** — 329 тестовых файлов (unit, boundary, integration)
 
 ### Типы тестов
 - **Unit** — чистые функции (computeFood, sciCost, fmtTick)
@@ -188,6 +188,8 @@ gameTick():
 - **v12.603** — task 239: refactor-resetTickCycle-length — tick-cycle.js resetTickCycle() разбит на подфункции (CODING_RULES 2)
 - **v12.603** — task 240: fix-deploy-sync — синхронизация deploy repo с source (test_task_manager_add_task.js + state files)
 - **v12.604** — task 242: research-log-rotation — scripts/rotate_research_log.py (автоматическая ротация при >1000 строк) + warning в verify_deploy.sh
+- **v12.605** — task 243: test-resetCycle-helpers — 14 PASS, прямые unit-тесты resetCycleAnim/resetCycleStyle (js/tests/test_resetCycle_helpers.js, commit d0a99d7)
+- **v12.606** — task 244: docs-coderrules-test-count-sync — CODING_RULES.md + architecture.md: 329 test files (commit 5058b12)
 
 ## Ограничения
 - **Запрещено:** новые механики, сущности, геймдизайн (баланс, формулы)
@@ -195,4 +197,4 @@ gameTick():
 - **CODING_RULES:** 10-20 строк на функцию, убирать дублирование
 
 ---
-*Документация обновлена: 2026-12-09 (v12.604)*
+*Документация обновлена: 2026-12-09 (v12.606)*
