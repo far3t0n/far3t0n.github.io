@@ -11,13 +11,13 @@
 // Возвращает { name, cost, maxed, buy } или null (все maxed).
 function nextTarget() {
     const options = [];
-    if (state.literacyLevel < CONFIG.LITERACY_MAX_LEVEL) {
-        options.push({ name: '📚 грамотность', cost: state.literacyCost, maxed: false, buy: buyLiteracy });
+    if (!(state.literacyLevel >= CONFIG.LIT.MAX_LEVEL)) {
+        options.push({ name: '📚 грамотность', cost: literacyCost(state.literacyLevel), maxed: false, buy: buyLiteracy });
     }
-    if (state.yieldLevel < CONFIG.YIELD_MAX_LEVEL) {
+    if (!(state.yieldLevel >= CONFIG.YLD.MAX_LEVEL)) {
         options.push({ name: '🌾 урожайность', cost: yieldCost(state.yieldLevel), maxed: false, buy: buyYield });
     }
-    if (state.territoryLevel < CONFIG.TERRITORY_MAX_LEVEL) {
+    if (!(state.territoryLevel >= CONFIG.TERR.MAX_LEVEL)) {
         options.push({ name: '🌍 территория', cost: territoryCost(state.territoryLevel), maxed: false, buy: expandTerritory });
     }
     if (options.length === 0) return null;
@@ -27,20 +27,29 @@ function nextTarget() {
 
 // Progress-бар: label (nextTarget, единая точка) + width % + % текст. "почти готово" при >=90%.
 // v0.69: label — из nextTarget() (было hardcoded "До следующего апгрейда" — не называл цель).
+// v12.495 (task 015): progressEls — DOM-кэш 3 id (паттерн coreEls/CORE_ELS, hint HINT_ELS).
+const PROGRESS_ELS = {};
+const PROGRESS_EL_IDS = { label: 'progress-label', bar: 'progress-bar', pct: 'progress-pct' };
+function progressEl(key) {
+    if (key in PROGRESS_ELS) return PROGRESS_ELS[key];
+    const el = document.getElementById(PROGRESS_EL_IDS[key]);
+    if (!el) throw new Error('renderProgress: нет #' + PROGRESS_EL_IDS[key]);
+    PROGRESS_ELS[key] = el;
+    return el;
+}
+function invalidateProgressEls() {
+    for (const k of Object.keys(PROGRESS_ELS)) delete PROGRESS_ELS[k];
+}
+
 function renderProgress() {
     const next = nextTarget();
-    const labelEl = document.getElementById('progress-label');
-    if (labelEl) labelEl.textContent = next ? 'До ' + next.name : 'Апгрейды';
-    if (!next) {
-        // Все maxed — бар пуст (деревня живёт сама).
-        document.getElementById('progress-bar').style.width = '0%';
-        document.getElementById('progress-pct').textContent = 'макс';
-        return;
-    }
-    const pct = Math.min(100, (state.science / next.cost) * 100);
-    document.getElementById('progress-bar').style.width = pct + '%';
-    const almost = pct >= 90;
-    document.getElementById('progress-pct').textContent =
-        (almost ? '⚡ ' : '') + Math.floor(pct) + '%';
-    document.getElementById('progress-pct').style.color = almost ? '#ffaa4a' : '#888';
+    progressEl('label').textContent = next ? 'До ' + next.name : 'Апгрейды';
+    const fill = next ? pct(state.science, next.cost) : 0; // v11.48: pct — единая точка (formatters.js)
+    progressEl('bar').style.width = fill + '%';
+    if (!next) { progressEl('pct').textContent = 'макс'; return; } // все maxed — бар пуст
+    const almost = fill >= CONFIG.UI.ALMOST_PCT;
+    progressEl('pct').textContent = (almost ? '⚡ ' : '') + fmtFloor(fill) + '%';
+    progressEl('pct').style.color = almost ? CONFIG.UI.COLOR_ACCENT : CONFIG.UI.COLOR_DIM;
 }
+
+if (typeof module !== 'undefined') module.exports = { PROGRESS_ELS, PROGRESS_EL_IDS, progressEl, invalidateProgressEls };

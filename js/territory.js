@@ -1,13 +1,12 @@
-// TERRITORY (v0.9)
-// Territory expands in 5 steps: 100 -> 125 -> 150 -> 175 -> 200
-// Cost in science: 500, 2500, 12500, 50000, 125000 (x5 each)
+// TERRITORY (v0.9) — cap = TERRITORY_BASE + level×TERRITORY_STEP (config.js — единая точка).
 // Not a new entity: a mechanic on existing science (sink for it).
 
+// v12.74 (refactor-sci-cost-unify): territoryCost — обёртка sciCost (единая формула, actions.js).
 function territoryCost(level) {
-    return CONFIG.TERRITORY_BASE_COST * Math.pow(CONFIG.TERRITORY_COST_MULT, level);
+    return sciCost(CONFIG.TERR.BASE_COST, CONFIG.TERR.COST_MULT, level);
 }
 
 function expandTerritory() { // v0.49: payScience (общая точка science-покупок)
-    if (state.territoryLevel >= CONFIG.TERRITORY_MAX_LEVEL) return;
-    payScience(territoryCost(state.territoryLevel), false, () => { state.territoryLevel += 1; });
+    if (state.territoryLevel >= CONFIG.TERR.MAX_LEVEL) { logMsg('🌍 территория: макс'); return; } // v12.82: явный (CODING_RULES 12)
+    payScience(territoryCost(state.territoryLevel), () => { state.territoryLevel += 1; });
 }

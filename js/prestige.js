@@ -5,7 +5,7 @@
 // Математика (симуляция, scratch p5.js):
 //   N = floor(runSci / PRESTIGE_SCIENCE_DIV)   — очки за run (science since last reset, gross)
 //   M = 1 + N × PRESTIGE_MULT_STEP             — permanent multiplier
-//   M действует на: (1+lit×0.01) — literacy-eff, И sci-поток (base+cap+pri)×M.
+//   M действует ТОЛЬКО на priests (v0.76 B10: НЕ на literacy-eff, НЕ на 1%×p — см. scienceRate).
 //   Stick-eff НЕ в множителе (sticks — run-механика, не meta).
 //   run1: M=1, p=669, runSci≈49.5k → N=9; run2: M=3.25, p=2095; run3+: p→2160 (cap wall).
 //   Первый N=1 ~t555 (real-player) — совпадает с 10-минутным циклом.
@@ -16,26 +16,19 @@
 // M = 1 + 0.25N при N=3231 = ×809 — избыточно: cap wall 2160 и LAG (sci копится
 // после maxed sinks) не зависят от M. Потолок: N_max=40 → M_max=11 (run2 p300
 // 578→2160, дальше cap wall). N>40 не даёт ничего нового (cap wall + LAG те же).
-const PRESTIGE_CAP = 40;
-
 // v0.75: clamp — очки не копятся бесконечно (M bounded).
 function clampPrestige(n) {
-    return Math.min(n, PRESTIGE_CAP);
+    return Math.min(n, CONFIG.PRESTIGE.CAP);
 }
-
-const PRESTIGE = {
-    SCIENCE_DIV: 5000,      // runSci / 5000 → 1 очко N
-    MULT_STEP: 0.25         // +25% на очко (M = 1 + 0.25N)
-};
 
 // Очки за run
 function prestigeN(runSci) {
-    return Math.floor((runSci || 0) / PRESTIGE.SCIENCE_DIV);
+    return Math.floor((runSci || 0) / CONFIG.PRESTIGE.SCIENCE_DIV);
 }
 
 // Permanent multiplier (1 при N=0 — идентично текущему поведению)
 function prestigeMult() {
-    return 1 + (state.prestige || 0) * PRESTIGE.MULT_STEP;
+    return 1 + (state.prestige || 0) * CONFIG.PRESTIGE.MULT_STEP;
 }
 
 // Реродиться: runSci → N очков (additive, cumulative), run обнуляется.
@@ -45,30 +38,15 @@ function doPrestige() {
     if (n < 1) return;
     state.prestige = clampPrestige((state.prestige || 0) + n);
     // run обнуляется, prestige — permanent (meta-loop)
-    state = { ...DEFAULT_STATE, prestige: state.prestige };
-    logMsg(`🌳 Дерево переродилось: +${n} (×${prestigeMult().toFixed(2)} навсегда)`);
+    resetState(true); // v12.65: единая точка сброса
+    logMsg(`🌳 Дерево переродилось: +${n} (×${fmtMult(prestigeMult())} навсегда)`);
     saveState();
     updateUI();
 }
 
-// UI: confirm (как resetGame — деструктивное действие)
-function askPrestige() {
-    const info = prestigeInfo();
-    if (!info.canPrestige) return;
-    if (confirm('🌳 Дерево переродилось?\n+' + info.n + ' очков (×' + info.currentMult.toFixed(2) + ' → ×' + info.nextMult.toFixed(2) + ' навсегда).\nВесь прогресс run будет удалён.')) {
-        doPrestige();
-    }
-}
-
-// UI: прогноз очков (N if ascend now) + multiplier после (CC-style: игрок решает сам).
-function prestigeInfo() {
-    const n = prestigeN(state.runSci);
-    const total = (state.prestige || 0) + n;
-    return {
-        n,
-        canPrestige: n >= 1,
-        currentMult: prestigeMult(),
-        nextMult: 1 + clampPrestige(total) * PRESTIGE.MULT_STEP,
-        capped: total > PRESTIGE_CAP
-    };
-}
+// v12.190 (refactor-askprestige-dead): askPrestige() УДАЛЁН — мёртвый код (CODING_RULES 11):
+// UI-вызов убран v12.175 (ui-remove-prestige), функция вызывала несуществующий
+// prestigeConfirmText (ReferenceError). Бэкенд (prestigeN/prestigeMult/doPrestige) не тронут.
+// v12.452 (refactor-prestigeinfo-dead-code): prestigeInfo() УДАЛЁН — мёртвый код (CODING_RULES 11):
+// 0 вызовов в js/ и index.html (UI убран v12.175 ui-remove-prestige), 62 теста-ссылки в 9 файлах.
+// doPrestige() (живой бэкенд) не использует prestigeInfo — вычисляет n/total инлайн.

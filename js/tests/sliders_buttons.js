@@ -1,16 +1,22 @@
-// v3.8 (B28): кнопки +1/−1 — headless-тесты (tasks/bug-sliders-buttons.md)
-// 5 сценариев: pin/no-pin, min/max
-const fs = require('fs'), path = require('path');
-const localStorage = { _d:{}, getItem(k){return this._d[k]||null}, setItem(k,v){this._d[k]=v} };
-const __els = {};
-const document = { getElementById(id){ if (!__els[id]) __els[id] = { textContent:'', style:{}, disabled:false, innerHTML:'', value:0, valueAsNumber:0, max:'1', addEventListener(){}, click(){} }; return __els[id]; } };
-global.setInterval = () => 0; global.confirm = () => true;
-const dir = path.join(__dirname, '..');
-const files = ['config.js','state.js','actions.js','foodcap.js','territory.js','stick.js','game.js','prestige.js','progress.js','sliders.js','ui.js'];
-let js = files.map(f => fs.readFileSync(path.join(dir, f),'utf8')).join('\n');
-const factory = new Function('localStorage','document',
-  js + '\nreturn { state: () => state, setState: s => { state = s; }, tick: gameTick, DEFAULT: () => DEFAULT_STATE, ui: updateUI, setSlider, pinFood, unpinFood, laborTotal, renderSliders, destroySliders, computeFood };');
-const API = factory(localStorage, document);
+// v3.8: кнопки +1/−1 — v12.16: фабрика из test_env.js.
+const { makeAPI } = require('./test_env.js');
+const API = makeAPI(null, '{ state: () => state, setState: s => { state = s; }, tick: gameTick, DEFAULT: () => DEFAULT_STATE, ui: updateUI, setSlider, pinFood, unpinFood, laborTotal, renderSliders, destroySliders, computeFood }');
+const localStorage = API.localStorage;
+const __els = API.__els;
+
+// v12.17: no-auto ДОМ в slider-UI блоках (renderSliders initSliders-ветка честная,
+// было: auto-mock скрывал skip). UI/tick — с auto. renderCore и прочее — с auto.
+function slidersNoAuto(v) {
+    if (!v) { API.noAuto(false); return; }
+    API.noAuto(true);
+    for (const id of ['people','labor','labor-days','science','tick','stickTicks','eq-fill','event-log','version','prestige','prestige-cost','balance','balance-food','balance-people','balance-net','people-d','tick-panel','sliders','sl-food','sl-wood','sl-sci','sl-food-p','sl-food-m','sl-wood-p','sl-wood-m','sl-sci-p','sl-sci-m','sl-pin','sl-food-v','sl-wood-v','sl-sci-v','btn-yield','btn-territory','btn-lit','btn-prestige','hint','progress','donut','donut-food','donut-wood','td-v-produced','td-v-consumption','td-v-net','td-v-people','td-v-sci','td-v-sci-rate','td-v-tick','td-d-produced','td-d-consumption','td-d-net','td-d-people','td-d-sci','td-d-tick','td-cons-fill','td-net-fill','td-prod-fill','td-sci-fill','stick','tick-delta','yield-cost','territory-cost','literacy-cost','cost','progress-bar','progress-label','progress-pct','tick-progress','hex-home','btn','btn-literacy']) API.el(id);
+    for (const id of ['sl-food','sl-wood','sl-sci','sl-food-p','sl-food-m','sl-wood-p','sl-wood-m','sl-sci-p','sl-sci-m','sl-pin','sl-food-v','sl-wood-v','sl-sci-v']) delete API.__els[id]; // initSliders-ветка: слоты ДОЛЖНЫ быть пустыми (v12.16: delete — auto-mock revives null)
+}
+function uiInit() { // renderCore+прочее с auto → слоты живы; sliders — no-auto
+    API.noAuto(false);
+    API.ui();
+}
+
 const S = () => API.state();
 let failures = 0;
 function check(name, cond, detail='') { console.log((cond ? 'PASS' : 'FAIL') + '  ' + name + (detail ? ' [' + detail + ']' : '')); if (!cond) failures++; }
@@ -29,8 +35,9 @@ function check(name, cond, detail='') { console.log((cond ? 'PASS' : 'FAIL') + '
   check('T2: −1 wood (pin) → wood-1, sum = labor', S().woodWorkers === before - 1, 'wood=' + S().woodWorkers + ' sci=' + S().priests); }
 
 // T3: +1 wood (no pin) → wood+1, sum = labor
+// v12.507 (task 043): wood ≤ people/4 → при p=100, wood_max=25
 { API.setState({ ...API.DEFAULT() });
-  API.setSlider('wood', 50);
+  API.setSlider('wood', 24);
   const before = S().woodWorkers;
   API.setSlider('wood', before + 1);
   check('T3: +1 wood (no pin) → wood+1, sum = labor', S().woodWorkers === before + 1, 'wood=' + S().woodWorkers + ' sci=' + S().priests); }
@@ -65,16 +72,43 @@ function check(name, cond, detail='') { console.log((cond ? 'PASS' : 'FAIL') + '
 
 // T8: UI — кнопки disabled при max
 { API.setState({ ...API.DEFAULT(), woodWorkers: 100, priests: 0 });
-  API.ui();
+  uiInit();
   const pBtn = __els['sl-wood-p'];
-  check('T8: wood=max → +1 disabled', pBtn.disabled === true, 'disabled=' + pBtn.disabled); }
+  check('T8: wood=max → +1 disabled', pBtn.disabled === true, 'disabled=' + pBtn.disabled);
+  slidersNoAuto(false); }
 
-// T9: destroySliders — re-init после reset (B9)
+// T9: destroySliders — re-init после reset (B9, v11.78: DOM check)
 { API.setState({ ...API.DEFAULT(), woodWorkers: 50, priests: 50 });
-  API.ui();
+  slidersNoAuto(true); // all slots alive, sl-* deleted → initSliders честный
+  API.ui(); // noAuto: sl-food нет → initSliders
+  API.destroySliders(); // innerHTML='' → sl-food dead
+  API.ui(); // noAuto: sl-food нет → initSliders re-init
+  check('T9: destroySliders → re-init (DOM check)', __els['sliders'].innerHTML.includes('sl-wood'), 'has sl-wood=' + __els['sliders'].innerHTML.includes('sl-wood'));
+  slidersNoAuto(false); }
+
+
+// v11.78 (refactor-sliders-init-flag): DOM-проверка вместо флага slidersInit
+// T10: initSliders — #sl-food существует в DOM после вызова
+{ API.setState({ ...API.DEFAULT() });
+  uiInit();
+  check('T10: initSliders → #sl-food в DOM', !!__els['sl-food'], 'sl-food=' + !!__els['sl-food']);
+  slidersNoAuto(false); }
+
+// T11: destroySliders — #sl-food НЕ существует (DOM пуст)
+{ API.setState({ ...API.DEFAULT() });
+  uiInit();
+  const foodBefore = __els['sl-food'];
   API.destroySliders();
+  check('T11: destroySliders → #sl-food нет (DOM пуст)', __els['sliders'].innerHTML === '', 'innerHTML=' + JSON.stringify(__els['sliders'].innerHTML));
+  slidersNoAuto(false); }
+
+// T12: renderSliders 2-й вызов — не re-init (sl-food тот же node)
+{ API.setState({ ...API.DEFAULT() });
+  uiInit();
+  const firstNode = __els['sl-food'];
   API.ui();
-  check('T9: destroySliders → re-init (slidersInit=false)', __els['sliders'].innerHTML.includes('sl-wood'), 'has sl-wood=' + __els['sliders'].innerHTML.includes('sl-wood')); }
+  check('T12: renderSliders 2x — sl-food тот же node (не re-init)', __els['sl-food'] === firstNode, 'same=' + (__els['sl-food'] === firstNode));
+  slidersNoAuto(false); }
 
 console.log(failures === 0 ? '\nALL PASS' : '\n' + failures + ' FAILURES');
 process.exit(failures === 0 ? 0 : 1);

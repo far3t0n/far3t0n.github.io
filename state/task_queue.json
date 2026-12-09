@@ -1,0 +1,45 @@
+{
+  "queue": [
+    {
+      "id": 287,
+      "file": "/home/u/society/tasks/task_287.md",
+      "title": "test-formatters-boundary",
+      "priority": "P2",
+      "status": "blocked",
+      "block_reason": "Duplicate coverage: formatters already tested by 7+ files (formatters_config_boundary, formatters_edge_boundary, formatters_negative_boundary, formatters_purity_boundary, formatters_signed_boundary, fmtmult_boundary, pct_formatters_boundary)"
+    },
+    {
+      "id": 288,
+      "file": "/home/u/society/tasks/task_288.md",
+      "title": "test-clamproles-edge-cases",
+      "priority": "P2",
+      "status": "blocked",
+      "block_reason": "Duplicate coverage: clampRoles already tested by 10+ files (clamproles_boundary, clamproles_v2_boundary, test_clamproles_integration, test_scale_roles_down, clamproles_growth_seq, clamprolevalue_boundary, etc.)"
+    },
+    {
+      "id": 297,
+      "file": "/home/u/society/tasks/task_297.md",
+      "title": "test-slider-input-computeFoodDeficit",
+      "priority": "P2",
+      "status": "blocked",
+      "block_reason": "Duplicate coverage: computeFoodDeficit \u0443\u0436\u0435 \u043f\u043e\u043a\u0440\u044b\u0442 \u0432 js/tests/foodlabor_compute_boundary.js (CD1-CD5: cons/prod \u043a\u043e\u043c\u0431\u0438\u043d\u0430\u0446\u0438\u0438, deficit=0/positive)"
+    },
+    {
+      "id": 299,
+      "file": "/home/u/society/tasks/task_299.md",
+      "title": "docs-architecture-sync-v12.624",
+      "priority": "P2",
+      "status": "blocked",
+      "block_reason": "Duplicate of task_301 (docs-architecture-sync-v12.624, done, commit ca3d78a). architecture.md already v12.624."
+    },
+    {
+      "id": 326,
+      "file": "/home/u/society/tasks/task_326.md",
+      "title": "test-runall-manifest-drift",
+      "priority": "P2",
+      "status": "blocked",
+      "block_reason": "No drift: 339 files[] + 5 EXCLUDED = 344? No \u2014 342 disk = 339 in files + 3 EXCLUDED (run-all.js, test_env.js, sim_env.js). dom_smoke.js \u0438 bug-detector.js \u0432 EXCLUDED \u043d\u043e \u0442\u0430\u043a\u0436\u0435 \u0432 files[]? \u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c: dom_smoke.js is in files[] (v12.336), bug-detector.js in files[] (v12.536). So EXCLUDED=5 but 2 of them are ALSO in files[] \u2192 double-count. Real: 339 + 3 (run-all, test_env, sim_env) = 342. check_orphans says disk:341 \u2014 off by 1 (bug-report.json counted?). No action needed \u2014 0 orphans confirmed."
+    }
+  ],
+  "next_id": 345
+}

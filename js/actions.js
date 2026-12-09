@@ -2,26 +2,48 @@
 // v0.49: payScience — общая точка science-покупок (refactor-глобал: дублирование).
 // Было: max-check + cost + deduct + save/UI повторялись в buyLiteracy/buyYield/expandTerritory.
 // apply — мутация state после оплаты (bump уровня, cost и т.п.).
-function payScience(cost, maxed, apply) {
-    if (maxed || state.science < cost) return;
+
+// v12.68 (refactor-confirm-logic): confirmAction — ЕДИНАЯ точка confirm
+// (было: inline confirm в askPrestige + confirmReset — CODING_RULES 3).
+function confirmAction(message) {
+    return confirm(message);
+}
+
+// v0.72 (prestige): prestigeConfirmText — УБРАН из UI (v12.175 ui-remove-prestige).
+// Функция удалена, вызов askPrestige() убран из index.html.
+// Бэкенд (prestigeN/prestigeMult/prestige.js) — НЕ тронут (не ломает 2549 тестов).
+// Если нужно вернуть UI — восстановить askPrestige в prestige.js + кнопку в index.html.
+
+// v12.68: resetConfirmText — текст confirm reset (было inline в confirmReset).
+function resetConfirmText() {
+    return 'Ресет? Весь прогресс будет удалён.';
+}
+
+function payScience(cost, apply) {
+    if (state.science < cost) return;
     state.science -= cost;
     apply();
     saveState();
     updateUI();
 }
 
+// v12.74 (refactor-sci-cost-unify): sciCost — ЕДИНАЯ точка cost-формулы (CODING_RULES 3:
+// одна формула = одно место). Было: BASE*POWER дублировалось в literacyCost/yieldCost/territoryCost.
+// base/mult — из CONFIG (LIT/YLD/TERR) — нет магических чисел (CODING_RULES 10).
+function sciCost(base, mult, level) {
+    return base * Math.pow(mult, level);
+}
+
+// v12.50 (refactor-literacy-cost-derived): literacyCost — derived из уровня (обёртка sciCost).
+// Было: state.literacyCost (мутируемый) — CODING_RULES 3 нарушение.
+function literacyCost(level) {
+    return sciCost(CONFIG.LIT.BASE_COST, CONFIG.LIT.COST_MULT, level);
+}
+
 function buyLiteracy() {
-    if (state.literacyLevel >= CONFIG.LITERACY_MAX_LEVEL) return; // v0.17: потолок
-    payScience(state.literacyCost, false, () => {
+    if (state.literacyLevel >= CONFIG.LIT.MAX_LEVEL) { logMsg('📚 грамотность: макс'); return; } // v12.82: явный (CODING_RULES 12)
+    payScience(literacyCost(state.literacyLevel), () => {
         state.literacyLevel += 1;
-        state.literacyCost *= CONFIG.LITERACY_COST_MULT;
     });
 }
 
-// v1.3 (B16): assignPriest/assignWood — кнопки убраны (заменят ползунки B18).
-// function assignPriest() {
-//     if (getFree() > 0) { state.priests += 1; saveState(); updateUI(); }
-// }
-// function assignWood() {
-//     if (getFree() > 0) { state.woodWorkers += 1; saveState(); updateUI(); }
-// }

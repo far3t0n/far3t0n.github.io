@@ -1,0 +1,337 @@
+v12.146: refactor-updateui-sections done
+v12.147: feature-browser-test-local done
+v12.148: ui-tick-delta-signals done (2196 PASS, browser PASS, deploy done)
+v12.150: test-core-tick-delta-boundary done (2202 PASS, browser PASS, deploy done)
+v12.151: test-stickconsume-caplit-boundary done (2202 PASS, browser skipped non-UI, deploy done)
+v12.152: test-prestige-n-clamp-boundary done (2223 PASS, browser PASS, deploy done)
+v12.153: test-upgradebuttons-boundary done
+v12.154: test-doPrestige-reset-contract done
+v12.155: test-pct-formatters-boundary done
+v12.156: test-savekey-boundary done
+v12.157: science_rate_boundary done (2297 PASS, browser PASS, deploy done)
+v12.158: nexttarget_progress_boundary done
+v12.159: feature-ui-cool-design done (шаг 1/10: тёплая палитра; WIP: шрифты, Δ-анимации, адаптив)
+v12.160: sci-flow-boundary-repair done (2318 PASS, browser skipped non-UI, deploy done)
+v12.161: hint_render_live_boundary done (2327 PASS, browser skipped non-UI, deploy done)
+v12.162: slider_foodval_boundary done
+v12.163: slider_maxother_foodused_boundary done
+v12.164: test_tickrowval_boundary done
+v12.165: test-getlaboreff-boundary done (2409 PASS, browser skipped non-UI cadence 7/10, deploy done)
+v12.166: freshlasttick_boundary done
+v12.168: test-updateui-render-integration-boundary done
+v12.169: resetgame_boundary done (2452 PASS, browser PASS, deploy done)
+v12.170: test-tickdelta-bars-boundary done
+v12.171: fix-runall-orphan-tests done (2522 PASS, browser skipped non-UI, deploy done)
+v12.172: test-reset-wrapper-boundary done
+v12.173: test-flashexternals-donut-eqfill-boundary done (2538 PASS, browser skipped non-UI, deploy done)
+v12.174: test-donut-frac-boundary done (2549 PASS, browser skipped non-UI, deploy done)
+v12.175: ui-remove-prestige done
+v12.176: ui-slider-page-shift done
+v12.178: ui-mobile-scroll-blocked done
+v12.179: fix-people-fractional done
+v12.180: ui-slider-state-sync done
+v12.181: feature-village-svg-cycle done
+v12.182: bug-donut-text-overflow done (2544 PASS, browser PASS, vision PASS, deploy done)
+v12.183: test-renderdonut-boundary done (2556 PASS, deploy done)
+v12.184: test-renderlog-boundary done
+v12.185: refactor-setslider-unpin done (2562 PASS, browser PASS, deploy done)
+v12.186: test-fmtmult-boundary done
+v12.187: refactor-dead-prestige-render done
+v12.188: test-formatters-signed-boundary done
+v12.189: refactor-icons-dead-code done (2577 PASS, deploy done)
+v12.190: refactor-askprestige-dead done (2576 PASS, deploy done)
+v12.191: test-unpinandsetfood-boundary done (2595 PASS, deploy done)
+v12.192: ui-tick-cycle-confusion done
+v12.193: ui-tick-jitter done
+v12.194: test-formatters-negative-boundary done (2625 PASS, deploy done)
+v12.195: test-sliderfields-boundary done (2632 PASS, deploy done)
+v12.196: nightly-check done (no active tasks, browser PASS, no refactor needed)
+NIGHTLY: 47s, 2632 PASS, browser OK
+v12.196: refactor-find-long-fns-cleanup done
+v12.197: arch-doc-sync done
+v12.198: test-blnum-blsc-boundary done (2643 PASS, deploy done)
+v12.199: test-flashexternals-throw-donut-eqfill done
+v12.200: refactor-tickflash-delta-ids done
+v12.202: ui-tick-cycle-implement done
+v12.203: ui-pin-button-broken done
+v12.204: refactor-slider-validation done (2704 PASS)
+v12.205: ui-sliders-broken done
+v12.206: ui-tick-cycle-sync done (2732 PASS)
+v12.207: ui-slider-block-jump done
+v12.208: test-sliderclamp-boundary done (2745 PASS, deploy done)
+v12.209: test-prestige-logmsg done
+v12.210: test-formatters-edge-boundary done
+v12.211: refactor-setslider-split done
+v12.212: test-rendercoremeta-boundary done
+v12.213: test-foodval-boundary done
+v12.214: test-syncslider-boundary done
+v12.215: test-renderbuttons-direct-boundary done (P3: сгенерированная таска — renderButtons() direct unit-coverage B1-B8 — disabled при sci<cost, enabled при sci>=cost, maxed-тексты 3 апгрейдов, foodCap в тексте, UPGRADES loop за один вызов, idempotent; +15 тест renderbuttons_boundary.js, в run-all.js, 2900 PASS, browser skipped non-UI)
+v12.216: bug-donut-wood-contrast done (P0 nightly-находка: .donut-value.wood #2a4a2a на #191510 = 1.2:1 невидим → override #c9a878 7.3:1 AA; +3 теста layout.js; 2903 PASS, browser PASS, vision PASS, deploy done)
+v12.217: bug-donut-text-overflow-3digit done
+v12.218: test-formatters-config-driven-boundary done
+v12.219: test-sliderrowhtml-boundary done (2953 PASS, deploy done)
+v12.220: test-renderbalance-max-boundary done (2963 PASS, deploy ok)
+NIGHTLY: browser PASS (tick 0->3, clicks ok, 0 errors, vision ok)
+NIGHTLY: 73s, browser OK (file:// + playwright, tick 31->40, literacy purchase ok eff 1.02, log ok, 0 errors, vision no issues)
+v12.221: test-hint-functions-boundary done
+v12.222: test-distributep-kill-boundary done
+v12.223: test-splitrestlabor-boundary done
+v12.224: test-gameflow-pipeline-boundary done
+v12.225: test-tickdelta-panel-boundary done
+v12.226: test-syncsliderval-boundary done
+v12.227: test-tiddeltaids-boundary done
+v12.228: test-donutels-boundary done
+v12.229: test-initsliders-direct-boundary done
+v12.230: test-resetgame-integration-boundary done
+v12.231: test-computefood-direct-boundary done
+v12.232: test-progresse-throw-boundary done
+v12.233: test-gametick-save-contract done
+v12.234: test-sliderlabel-btn-boundary done
+v12.235: test-syncsliderbtns-boundary done
+v12.236: test-hexhome-boundary done
+v12.236: test-tickflash-cycle-boundary done
+v12.237: test-render-tickdelta-contract done
+v12.238: test-gameflow-orchestration-boundary done
+v12.239: test-bindsliderlisteners-boundary done
+v12.240: test-labortotal-boundary done
+v12.241: test-donut-gradient-boundary done
+v12.242: confirm-boundary done
+v12.243: test-tickcycle-reset-boundary done
+v12.243: test-logmsg-edge-boundary done
+v12.244: test-sanitizestate-boundary done
+v12.245: test-savekey-usage-boundary done
+v12.246: test-progresslabel-boundary done
+v12.247: test-logmsg-content-boundary done
+v12.248: test-freshlasttick-keys-boundary done
+v12.249: test-tdrows-ctx-boundary done
+v12.250: test-computefood-integration done
+v12.251: docs-architecture-update done
+v12.252: fix-rowval-tick-dead-delta done
+v12.253: test-loadstate-boundary done
+v12.254: docs-arch-sync-3 done
+v12.255: test-gameflow-killgrowth-chain-boundary done
+v12.256: test-territory-cap-integration done
+v12.257: test-donutpct-boundary done
+v12.258: test-distributekill-boundary done
+v12.259: test-tickscience-edge-boundary done
+v12.260: docs-architecture-sync-v12.260 done
+v12.261: docs-architecture-sync-v12.259 done
+v12.262: test-tickflash-orchestration-boundary done
+v12.263: docs-architecture-sync done
+v12.264: test-tickcycle-functions-boundary done
+v12.265: test-tickdeltatxt-boundary done
+v12.266: test-tickflash-bar-boundary done
+v12.267: test-growthpertick-edge-boundary done
+v12.268: docs-todo-cleanup-missing-3 done
+v12.269: test-config-constants-boundary done (P3: сгенерированная таска — CONFIG constants прямые boundary-тесты K1-K7/P1-P3/S1-S4/PC1-PC4/B1-B4: SLIDER.SPLIT_FRACTION (0.5, splitRestLabor wood/priests, дробный labor v12.116), UI.ALMOST_PCT (90, integer, диапазон [0,100]), SCI.BASE (0, scienceRate default), SCI.PER_CAP (0.01, float, <1, >0), STICK.BONUS_FRACTION (1/3, float, fraction, >0); +25 тест config_constants_boundary.js, в run-all.js, 3621 PASS, browser skipped non-UI, deploy ok)
+v12.270: refactor-dom-query-cache-corepeople done
+v12.271: test-coreels-cache-boundary done
+v12.272: test-gameflow-functions-boundary done
+v12.273: test-pinfood-boundary done
+v12.274: test-renderupgradebtn-boundary done
+v12.274: bug-slider-sum-exceed-labor closed (not a bug, sum invariant держится)
+v12.274: bug-tick-cycle-transition done
+v12.275: bug-slider-sum-exceed-labor done
+v12.276: ui-improve-aesthetics done
+v12.277: bug-slider-sum-exceed-labor done
+v12.278: test-scicelpercap-boundary done
+v12.278: TODO.md updated
+v12.279: test-gameflow-functions-orphan-fix done
+v12.280: test-icons-dead-code-cleanup done
+v12.281: config-structure-boundary done
+v12.282: test-foodcapslots-boundary done
+v12.283: test-territorycap-boundary done
+v12.284: test-computefood-capwall-boundary done
+v12.285: docs-architecture-sync-v12-285 done
+v12.286: playtest-compare-rules done
+v12.287: test-tickmovement-stall-boundary done
+v12.288: test-slidermaxother-edge-boundary done
+v12.289: test-sliderfields-edge-boundary done
+v12.290: test-pulse-guard done
+v12.291: refactor-sliderfoodmax-round-contract done
+v12.292: test-tickdelta-bars-sci-boundary done
+v12.293: refactor-formatters-pct-edge done
+v12.294: test-tdrowcls-edge-boundary done
+v12.295: test-tdrow-structure-boundary done
+v12.296: refactor-sliderfoodmax-labor done
+v12.297: test-flashexternals-idempotent done
+v12.298: test-applygrowth-fractional-boundary done
+v12.299: test-rendersliders-boundary done
+v12.300: test-upgrades-structure-boundary done
+v12.301: sliders-destroy-sync-max-boundary done
+v12.302: test-formatters-set-dom-boundary done
+nightly-check: PASS (v12.302)
+NIGHTLY: browser PASS (tick 21→66, clicks +/pin/unpin ok, sum B27 ok, 0 errors, vision ok)
+v12.303: ui-village-layout-overflow done
+v12.304: test-resetlog-boundary done
+v12.305: test-tddeltarow-boundary done
+v12.306: test-logmsg-tick-boundary done
+v12.307: test-nexttarget-buy-identity done
+v12.308: test-tickdelta-bars-edge-boundary done
+v12.309: test-donutwoodpct-boundary done
+v12.310: test-deltacls-boundary done
+v12.311: test-tickflash-guard-boundary done
+v12.312: docs-architecture-sync-v12.312 done
+v12.313: test-markmaxed-boundary done
+v12.314: test-log-external-mutation-boundary done
+v12.314: no active tasks, generating P3 task
+v12.315: test-blscale-blnums-boundary + test-tickflash-rapid-restart-boundary done
+v12.316: test-renderbuttons-foodcap-boundary done
+v12.317: refactor-tickdelta-deltacls-dedup done
+v12.318: test-classifyvalue-boundary done
+v12.319: test-tickmovement-boundary done
+v12.320: docs-architecture-sync-v12.319 done
+v12.321: test-stick-v7-boundary done
+v12.322: test-logmsg-dynamic-tick-boundary done
+No active tasks found, cron skipped
+v12.323: test-workrow-structure-boundary done
+v12.324: test-state-structure-keys-boundary done
+v12.326: test-coreels-boundary done
+v12.327: refactor-improve-code-clarity-1796692869 done
+v12.328: test-resetstate-preserve-boundary done
+v12.329: test-expandterritory-side-effects-boundary done
+v12.330: test-logmsg-dynamic-tick-orphan done
+v12.331: test-tickdelta-render-integration-boundary done
+v12.332: test-formatters-purity-boundary done
+v12.332: test-formatters-purity-boundary done
+v12.333: test-flashexternals-throw-boundary done
+v12.334: test-growthpertick-identity done
+v12.335: test-otherslider-dedup done
+v12.336: docs-architecture-sync done
+v12.337: docs-architecture-sync-v12.337 done
+v12.338: docs-architecture-sync done
+v12.339: test-set-edge-robustness done
+v12.340: docs-architecture-sync-v12.340 done
+v12.341: docs-architecture-sync-v12.341 done
+No changes: v12.341 → v12.341 (4554 PASS, no bump)
+No changes: v12.341 → v12.341 (4554 PASS, no bump)
+No changes: v12.341 → v12.341 (4554 PASS, no bump)
+v12.342: docs-architecture-sync-v12.342 done
+v12.343: docs-architecture-sync-v12.343 done
+v12.344: test-payscience-boundary done
+v12.345: test-fmtfloor-boundary done
+v12.346: test-scirace-edge-boundary done
+v12.347: docs-architecture-sync-v12.347 done
+v12.347: docs-architecture-sync done
+v12.348: test-logmsg-render-integration done
+v12.349: docs-architecture-sync-v12.348 done
+v12.350: test-prestige-info-boundary done
+v12.351: test-otherslider-edge-boundary done
+v12.352: docs-architecture-sync-v12.351 done
+v12.353: bug-buymaxed-noop done (already fixed v12.82, verified)
+v12.354: test-gameflow-pipeline-orphans-boundary done
+v12.355: test-rendercorescience-boundary done
+v12.356: test-renderdonut-edge-boundary done
+v12.357: test-isPinned-boundary done
+v12.358: docs-architecture-sync-v12.358 done
+v12.359: test-corepeople-peoplefrac-boundary done
+v12.360: test-setroleslider-edge-boundary done
+v12.361: test-renderbalance-edge-boundary done
+v12.362: test-sanitizeState-minus-zero-boundary done
+v12.363: test-saveload-roundtrip-boundary done
+v12.364: docs-architecture-sync done
+v12.365: test-sliderfoodmax-round-boundary done
+v12.366: docs-architecture-sync-v12.366 done
+v12.368: docs-architecture-sync done
+v12.369: refactor-gameflow-foodchain-helpers done
+v12.370: refactor-icons-dead-code-module done
+v12.371: docs-architecture-sync done
+v12.372: test-runall-manifest-boundary done
+v12.373: test-settitle-boundary done
+v12.139: docs-update-architecture done
+v12.374: test-config-structure-boundary done
+v12.375: test-logmsg-nonstring-boundary done
+v12.376: test-tickscience-runsci-guard done
+v12.377: test-expandterritory-buyyield-edge-boundary done
+v12.378: test-donutfoodpct-boundary done (P3: donutFoodPct() F1-F14 dedicated boundary; +14 тест, в run-all.js, 5010→5024 PASS, JSDOM PASS, browser PASS (cadence ~10, tick 0→3, 0 errors), vision PASS, deploy ok)
+v12.379: progress-almost-edge-boundary done
+v12.380: test-confirm-nonstring-boundary done
+v12.381: refactor-sliders-audit done
+v12.382: test-nexttarget-tiebreak-boundary done
+v12.383: docs-architecture-sync-v12.383 done
+v12.384: test-invalidatecoreels-boundary done
+v12.385: test-computefood-consistency-boundary done
+v12.386: test-gameflow-log-accumulation-boundary done
+v12.387: docs-architecture-sync done
+v12.387: test-gameflow-log-accumulation-boundary done (verified, no new work)
+v12.388: test-renderupgradbtn-edge-boundary done
+v12.389: refactor-rowval-map done
+v12.390: test-stick-functions-direct-boundary done
+v12.391: test-hint-ready-contract-boundary done
+v12.392: docs-architecture-sync done
+v12.393: test-tickdelta-bars-branch-boundary done
+v12.394: test-gameflow-wall-growth-boundary done
+v12.395: test-hint-structure-boundary done
+v12.396: test-rendercoresources-boundary done
+v12.398: docs-architecture-sync done
+v12.399: docs-architecture-sync done
+v12.400: optimize-formatters-dom-cache done (P3: сгенерированная таска — оптимизация DOM-операций в formatters.js set(): добавлен DOM-кэш (domCache + getCachedEl + invalidateDomCache), getElementById вызывается один раз на ID вместо многократно; тесты обновлены: updateui_render.js + tickrowval_boundary.js (сброс кэша при hide), 5167 PASS, JSDOM PASS, browser skipped non-UI (optimization-таска), deploy ok)
+v12.401: test-formatters-getcachedel-boundary done (P3: сгенерированная таска — getCachedEl()+domCache+invalidateDomCache B1-B5/C1-C5/D1-D4/E1-E3; +17 тест, 5167→5184 PASS, JSDOM PASS, browser PASS, vision PASS, deploy ok)
+v12.402: test-rowval-defaults-boundary done
+v12.403: docs-architecture-sync done (P3: сгенерированная таска — синхронизация architecture.md с фактом: версия v12.399→v12.403, test files 267→269, PASS 5167→5211; production-код не тронут (только docs + VERSION bump), 5211 PASS 0 FAIL, JSDOM PASS, browser skipped non-UI (docs-таска), deploy ok)
+v12.404: optimize-main-dom-cache done (P3: сгенерированная таска — оптимизация DOM-операций в main.js flashTickPanel/flashExternals/flashTickBar/tickFlash: добавлен DOM-кэш (mainDomCache + getCachedMainEl + invalidateMainDomCache), getElementById/querySelector вызываются один раз на ID вместо многократно на каждый тик; тесты обновлены: main_tickflash.js + flashexternals_throw_boundary.js + tickflash_cycle_integration.js + tickflashbar_boundary.js + tickflash_orchestration_boundary.js + tickflash.js (сброс кэша перед throw-тестами), 5211 PASS 0 FAIL, JSDOM PASS, browser skipped non-UI (optimization-таска), deploy ok)
+v12.405: refactor-flashexternals-table-extract done
+v12.406: docs-architecture-sync-v12.406 done
+v12.407: refactor-tickflash-pulse-helper done
+v12.408: test-state-module-structure-boundary done
+v12.409: test-sliderfields-edge-boundary-extensions done
+v12.410: test-main-dom-cache-structure-boundary done
+v12.411: docs-architecture-sync done
+v12.412: architecture-sync done
+v12.413: docs-architecture-sync done
+v12.414: test-formatters-functions-boundary done
+v12.415: hint-display-contract-boundary done
+v12.416: optimize-tickdelta-dom-cache done
+v12.417: optimize-tickcycle-dom-cache done
+v12.418: docs-architecture-sync-v12.418 done
+v12.419: docs-architecture-sync-v12.419 done
+v12.420: test-fe-tick-targets-structure done (P3: сгенерированная таска — FE_TICK_TARGETS (js/main.js, v12.405) структура S1-S8: length=6, [string,string]×6, порядок/состав 1:1, классы tick-pulse×4/eq-pulse-tick×1/bl-flash×1, id уникальны, все id в index.html, не мутируется flashExternals, все 6 таргетов получают класс; +12 тест test_fe_tick_targets_structure.js, в run-all.js, 5361→5373 PASS, JSDOM PASS, browser PASS (tick 0→3, 0 errors), deploy ok)
+v12.421: refactor-buttons-dom-cache done
+v12.422: test-rowval-unknown-fallback done
+v12.423: docs-architecture-sync-v12.423 done
+v12.424: docs-architecture-sync-v12.424 done
+v12.434: docs-architecture-sync-v12.434 done
+v12.435: docs-architecture-sync-v12.435 done
+v12.436: docs-architecture-sync-v12.436 done
+v12.437: test-territorycost-boundary done
+v12.438: test-renderdelta-lasttick-boundary done
+optimize-logic-caching: NOT DONE (cache anti-optimization)
+v12.439: test-hint-subfunctions-boundary done
+v12.440: docs-architecture-sync-v12.439 done
+v12.441: optimize-core-resources-dom-cache done
+v12.442: test-rendercoreversion-boundary done
+v12.443: test-buttonsdomcache-boundary done
+v12.444: test-uidomcache-boundary done
+v12.445: optimize-sliders-root-cache done
+v12.446: test-resetstate-lasttick-boundary done
+v12.447: docs-architecture-sync-v12.448 done
+v12.448: test-blnums-max-boundary done
+v12.449: test-renderupgradebtn-integration-boundary done
+v12.450: test-territorycapslots-boundary done
+v12.451: docs-architecture-sync done
+v12.452: refactor-prestigeinfo-dead-code done
+5541 PASS, 0 FAIL
+v12.453: test-expandterritory-side-effects-boundary-extended done
+v12.454: docs-architecture-sync-v12.453 done
+v12.455: test-uidomcache-lifecycle-boundary done
+v12.456: test-renderbuttons-foodcap-passthrough done
+v12.457: test-renderhint-idempotent-boundary done
+v12.458: test-runall-manifest-completeness-boundary done
+v12.459: docs-architecture-sync-v12.458 done
+v12.460: docs-architecture-sync done
+v12.461: test-hintready-structure-boundary done
+v12.462: docs-architecture-sync-v12.462 done
+v12.463: test-snapshot-lasttick-boundary done
+v12.464: refactor-growthpertick-double-call done
+v12.465: docs-architecture-sync-v12.465 done
+v12.466: test-nexttarget-return-contract-boundary done
+v12.467: test-hintready-nonstring-boundary done
+v12.469: test-getcachedbarel-boundary done
+v12.470: renderhint-branch-gate-boundary done
+v12.471: docs-architecture-sync-v12.471 done
+v12.472: refactor-coreels-use-coreel done
+v12.473: refactor-sliderfoodmax-comment-fix done
+v12.474: test-coretick-boundary done
+v12.475: optimize-stickconsumption-cache done
+v12.476: test-stickcons-passthrough-boundary done
+v12.477: test-clampprestige-boundary done

@@ -1,0 +1,31 @@
+=== PHASE: IMPLEMENT → TEST → COMMIT ===
+Duration: ~180s
+Task: 067
+
+Motivation: 
+Очередь пуста, фаза = IMPLEMENT (task 067 уже выбран, статус pending).
+Задача: docs-coding-rules-examples — добавить примеры violations/fixes в CODING_RULES.md.
+Выбрал эту фазу, потому что task_manager уже вернул IMPLEMENT, значит задача в работе.
+
+Findings:
+1. CODING_RULES.md содержит 22 правила, но большинство без примеров кода
+2. Правила 1-3 (Функции), 4 (Тесты), 9-10 (Имена и константы) — критичны для понимания, но без примеров
+3. Task 067 уже создан, но шаги были TBD — нужно было их конкретизировать
+
+Actions:
+- Конкретизировал шаги в task_067.md (3 шага вместо TBD)
+- Добавил 6 примеров violation→fix в CODING_RULES.md:
+  * Правило 1: updateUI() → renderFood/renderScience/renderPopulation
+  * Правило 2: processTick() 60 строк → разбивка на подфункции
+  * Правило 3: дубль формулы → computeFood() как единая точка
+  * Правило 4: функция без теста → test_renderFood()
+  * Правило 9: x/tmp → foodPerTick/scienceFromFood
+  * Правило 10: магическое число 120 → FOOD_CAP константа
+- Запустил тесты: 5890 PASS, 0 FAIL
+- Bump version: v12.513 → v12.514
+- Обновил architecture.md: версия, история, footer
+- Git commit + push
+- Deploy: cp в /tmp/far3t0n.github.io/society/
+- Завершил задачу: task_manager.py complete 67
+
+Next: RESEARCH — очередь пуста, нужно исследовать код и создать новые задачи

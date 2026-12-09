@@ -3,15 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Society v3.21</title>
+    <title>Society</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            height: 100vh;
+            overflow: hidden; /* v12.303: mobile override ниже (overflow:visible) */
+        }
         body {
             background: #0a0a0f;
             color: #e0e0e0;
             font-family: 'Segoe UI', sans-serif;
-            min-height: 100vh;
-            padding: 16px;
+            padding: 12px;
         }
         /* v2.9 (B22): 2 kolonki na kome (desktop, bez skrolla; mobile — 1 kolonka kak bylo).
            Bez JS, bez novyh sushhnostej — tolko CSS-perestanovka. */
@@ -19,30 +22,35 @@
         .container {
             max-width: 420px;
             margin: 0 auto;
-        }
-        @media (min-width: 720px) {
-            body { padding: 12px; }
-            .container { max-width: 760px; }
-            .main-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
-            .col-l { flex: 1 1 0; min-width: 0; }
-            .col-r { flex: 0 0 240px; }
-        }
-        .hex-grid {
+            height: 100%;
             display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin-bottom: 16px;
+            flex-direction: column;
+            overflow-y: auto; /* v12.303: clip→auto — контент не обрезается, есть скролл */
         }
+        /* v3.23 (B22): bez skrolla na kome (min-height 760px = tipovoy ekran s browserom).
+           Kolumki — flex-column s gap (bylo margin-bottom 12px u kazdogo blokа). */
+        @media (min-height: 760px) and (min-width: 720px) {
+            .container { max-width: 780px; }
+            .main-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; flex: 1; min-height: 0; }
+            .col-l { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+            .col-r { flex: 0 0 250px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+        }
+        .col-l { min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+        .col-r { min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+        .main-grid { flex: 1; min-height: 0; }
+        .hex-grid {
+            display: none;
+        }
+        /* v6.8 (B22): hex 50x58 -> 44x50 */
         .hex {
-            width: 56px;
-            height: 64px;
+            width: 36px;
+            height: 42px;
             background: #1a1a2e;
             clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
+            font-size: 11px;
         }
         .hex.active {
             background: #4a4a6a;
@@ -51,8 +59,12 @@
         .stats {
             background: #1a1a2e;
             border-radius: 8px;
-            padding: 8px 15px;
-            margin-bottom: 12px;
+            padding: 4px 10px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
         }
         /* v0.90: stat-rows компактные (было margin 8px 0 — панель раздувала экран, тик-панель уезжала в скролл) */
         .stat-row {
@@ -60,22 +72,52 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            margin: 4px 0;
+            margin: 2px 0;
         }
-        .stat-label { color: #888; }
-        .stat-value { color: #4a9eff; font-weight: bold; }
+        .stat-label { color: #888; font-size: 11px; }
+        .stat-value { color: #4a9eff; font-weight: bold; font-size: 12px; text-shadow: 0 0 10px #4a9eff44; }
         .stat-value.green { color: #4aff8a; }
         .stat-value.orange { color: #ffaa4a; }
         .stat-value.purple { color: #aa4aff; }
-        .stat-value.red { color: #ff4a4a; }
+        /* v5.6 (global-UI): core-«Люди» — Δ za tik poryadu (chto proishlo; tik-panel = detali) */
+        .stat-row .st-delta { font-size: 12px; font-weight: 600; margin-left: 6px; }
+        .stat-row .st-delta.pos { color: #4aff8a; }
+        .stat-row .st-delta.neg { color: #ff4a4a; }
+        .stat-row .st-delta.tick-pulse { animation: tickpulse 0.6s ease-out; }
+        /* v12.181 (feature-village-svg-cycle): tick-cycle — солнце/луна на орбите.
+           v12.192 (ui-tick-cycle-confusion P0): УБРАН — пользователь: «зачем вращаются планеты непонятно».
+           Орбитальные CSS-анимации удалены (не залипательный цикл тика, а декор-шум).
+           v12.202 (ui-tick-cycle-implement P1): макет A3 — часы с покраской круга.
+           Базовый серый круг + синяя дуга (растёт 0→360° за TICK_MS=1s) + 12 засечек +
+           часовая стрелка (rotate 0→360 за 1s) + центральная точка. При замыкании дуги (360°)
+           — тик, сброс покраски (pulse() reflow-restart паттерн, синхронно с gameTick).
+           Фиксированный размер 200×200 (viewBox 0 0 200 200), без цифр/слов. */
+        .tick-cycle-container { display: flex; justify-content: center; flex-shrink: 0; }
+        #tick-cycle { width: 200px; height: 200px; display: block; }
+        /* v12.274 (bug-tick-cycle-transition P0): CSS @keyframes animation infinite.
+           Было: transition (один цикл, потом замирает) → animation infinite (автоматический repeat).
+           Reflow-restart: JS сбрасывает animation-play-state в момент тика (tick-cycle.js). */
+        @keyframes tick-paint {
+          from { stroke-dashoffset: 565; }
+          to { stroke-dashoffset: 0; }
+        }
+        @keyframes tick-hand {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        #tick-cycle-paint { stroke-dashoffset: 565; animation: tick-paint 1000ms linear infinite; }
+        #tick-cycle-hand { transform-box: view-box; transform-origin: 100px 100px; animation: tick-hand 1000ms linear infinite; }
+        
         .donut-container {
             display: flex;
             justify-content: center;
-            margin-bottom: 12px;
+            margin-bottom: 4px;
+            flex-shrink: 0;
         }
+        /* v6.8 (B22): donut 104->84 (bez skrolla) */
         .donut {
-            width: 116px;
-            height: 116px;
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
             background: conic-gradient(
                 #4aff8a 0% 50%,
@@ -85,50 +127,48 @@
             align-items: center;
             justify-content: center;
             position: relative;
+            transition: background 0.5s linear;
         }
         .donut-inner {
-            width: 76px;
-            height: 76px;
+            width: 48px;
+            height: 48px;
             background: #1a1a2e;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-direction: column;
-            font-size: 12px;
+            font-size: 10px;
+            /* v12.182 (bug-donut-text-overflow): line-height 1 — без этого 4 строки
+               (11+16+11+16=54px) переполняют inner 48px и «Палки 0/0» вылезает за дугу.
+               line-height:1 → 10+14+10+14=48px = inner точно. */
+            line-height: 1;
         }
         .donut-label {
             font-size: 10px;
             color: #888;
         }
         .donut-value {
-            font-size: 14px;
+            font-size: 10px;
             font-weight: bold;
+            /* v12.182 (bug-donut-text-overflow): 14px → 10px — «100/120» при 14px = 63.6px
+               вылетало за inner (48px). 10px = 45.4px, углы ~24.8px от центра (r=24) — в пределах. */
+            /* v12.217 (bug-donut-text-overflow-3digit): 3-значный cap (100/170, 100/250) = 45.4px,
+               4-значный (1000/1000) = 59.3px > inner 48px → текст вылезает за круг.
+               8px: 3-знач = 36.3px, 4-знач = 47.5px ≤ 48px (запас 0.5px), «8/8» = 14px */
+            font-size: 8px;
         }
         .donut-value.food { color: #4aff8a; }
         .donut-value.wood { color: #2a4a2a; }
-        .legend {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 8px 15px;
-            margin-bottom: 12px;
-            font-size: 12px;
-        }
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .legend-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 2px;
-        }
-        .legend-dot.food { background: #4aff8a; }
-        .legend-dot.wood { background: #2a4a2a; }
+        /* v12.92 (bug-donut-static): dd-still — дуга дышит в покое (ww=0: статичная константа people/cap)
+           (dd-breathe: лёгкая пульсация масштаба+glow, 1 цикл = 1 тик = 1s) */
+        .donut.dd-still { animation: ddbreathe 1s ease-in-out infinite; }
+        /* v12.132 (bug-donut-static-P0): donut — удар тика (reflow-restart, flashExternals). */
+        .donut.tick-pulse { animation: tickpulse 0.6s ease-out; }
+        @keyframes ddbreathe { 0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 4px #4aff8a33); } 50% { transform: scale(1.03); filter: brightness(1.12) drop-shadow(0 0 10px #4aff8a77); } }
+/* v6.8 (B22): .legend* CSS ubran (HTML legend zakommentirovan v3.23 — CSS-only dubl) */
         .progress-section {
-            margin-bottom: 12px;
+            margin-bottom: 8px;
         }
         .progress-label {
             font-size: 11px;
@@ -156,27 +196,34 @@
             text-align: right;
             margin-top: 2px;
         }
+        /* v3.23 (B22): krovki 2-kol (desktop) — kolonka pravee kompaktnee (5 krokej = men'she vysoty) */
         .buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        @media (min-height: 760px) and (min-width: 720px) {
+            .buttons { grid-template-columns: 1fr 1fr; }
+            .btn.reset { grid-column: 1 / -1; }
         }
         .btn {
             background: #2a2a4a;
             color: #e0e0e0;
             border: 2px solid #4a4a6a;
             border-radius: 8px;
-            padding: 12px;
-            min-height: 48px;
-            font-size: 14px;
+            padding: 8px;
+            min-height: 38px;
+            font-size: 13px;
             line-height: 1.3;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: transform 0.1s, box-shadow 0.1s;
         }
         .btn:hover {
             background: #3a3a5a;
             border-color: #6a6a9a;
         }
+        .btn:active { transform: scale(0.97); }
         .btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
@@ -190,7 +237,7 @@
             text-align: center;
             color: #555;
             font-size: 12px;
-            margin-top: 20px;
+            margin-top: 12px;
         }
         .reset {
             background: #4a2a2a;
@@ -205,9 +252,10 @@
             padding: 8px 12px;
             margin-bottom: 12px;
             min-height: 20px;
-            max-height: 132px;
+            max-height: 80px;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            flex-shrink: 1;
         }
         .event-log div {
             font-size: 11px;
@@ -222,10 +270,9 @@
             .hex { width: 50px; height: 58px; font-size: 11px; }
             .stats { padding: 10px 12px; }
             .stat-row { font-size: 13px; }
-            .donut { width: 104px; height: 104px; }
-            .donut-inner { width: 68px; height: 68px; }
+            .donut { width: 84px; height: 84px; } /* v6.8: = desktop */
+            .donut-inner { width: 56px; height: 56px; } /* v6.8 */
             .donut-value { font-size: 12px; }
-            .legend { font-size: 11px; gap: 6px 10px; }
             .btn { padding: 10px 12px; font-size: 13px; min-height: 44px; }
             .btn .cost { font-size: 11px; }
             .event-log { padding: 8px 10px; }
@@ -242,7 +289,23 @@
             .sliders .sl-l { width: 64px; font-size: 11px; }
             .sliders .sl-v { width: 30px; font-size: 11px; }
             .sliders input[type=range] { height: 20px; }
-            .sliders .sl-pin { width: 24px; height: 20px; font-size: 11px; }
+            .sliders .sl-pin { width: 28px; height: 26px; font-size: 12px; }
+            /* v4.3 (mobile 375px): +1/−1 кнопки — тач-цель (было 24×22 — мелковато, пальцы не берут) */
+            .sliders .sl-btn { width: 28px; height: 26px; font-size: 13px; }
+            /* v4.4 (global-UI): тик-панель — центр (serdce). net — больше + glow; sci — фиолетовая дельта; строки плотнее. */
+            /* v5.3 (global-UI): gap 2px→3px — strocki chut dyshat (chetchost bez smizhki) */
+        .tick-delta { gap: 3px; }
+            .tick-delta .td-row.td-net { font-size: 22px; }
+            .tick-delta .td-row.td-net.pos { text-shadow: 0 0 12px #4aff8a88; }
+            .tick-delta .td-row.td-sci .td-row-v { color: #b09aff; }
+            .tick-delta .td-delta { font-size: 12px; }
+            /* v4.3 (mobile 375px): balance — компактнее (nums 10px, scale 5px) */
+            #balance .bl-scale { height: 5px; }
+            #balance .bl-nums { font-size: 10px; margin-top: 3px; }
+            #balance .bl-net { font-size: 12px; }
+            /* v4.3 (mobile 375px): progress-секция — компактнее */
+            .progress-track { height: 6px; }
+            .progress-pct { font-size: 10px; }
             /* v2.5: прогресс-бар тика тоньше на mobile */
             #tick-progress { height: 4px; margin-top: 4px; }
         }
@@ -268,16 +331,23 @@
            v2.8 BUG: tickbarflash REPLACE the tickbar fill (CSS: last animation class wins) —
            bar STOPPED filling 0.5s each tick (visible jitter, B25). Now: fill + flash together. */
         #tick-progress .tick-bar.tick-pulse { animation: tickbar 1s linear infinite, tickbarflash 0.5s ease-out; }
+        /* v5.8 (global-UI): tick-bar sync — vspyshka/flash V MOMENT tika (tickFlash, main.js:
+           reflow restart animation = bar zhe zhevotno v intervaly mezhdu tikami, ne dreiftuet
+           ot setInterval 1000ms). Class tick-sync = signal dlya tickFlash. */
+        #tick-progress .tick-bar.tick-sync { animation: tickbar 1s linear infinite, tickbarflash 0.5s ease-out; }
         @keyframes tickbarflash { 0% { box-shadow: 0 0 14px #ffcc55, 0 0 4px #ffcc55; filter: brightness(1.6); } 100% { filter: none; } }
         /* v0.80: tick-delta — «последний тик» (строка событий: sci/люди/net) */
         /* v0.84: 2 строки — «произошло» (дельты) + «темп» (ставка) */
+        /* v12.193 (ui-tick-jitter): фиксированные размеры tick-delta — страница не дёргается при тике/клике +/- */
         .tick-delta {
-            display: flex; flex-direction: column; gap: 3px; align-items: center;
-            font-size: 12px; color: #aaa; margin-top: 8px;
-            padding: 8px 6px; background: #12121a; border-radius: 8px;
+            display: flex; flex-direction: column; gap: 2px; align-items: center;
+            font-size: 11px; color: #aaa; margin-top: 4px;
+            padding: 4px 8px; background: #12121a; border-radius: 8px;
+            position: relative; overflow: hidden;
+            min-height: 115px; /* v12.193: фикс высоты — раньше 146→115 при клике +/- (td-stall toggle) */
         }
         /* v1.2: строки «произошло» — 5 величин (🌾/🍽/🍞/🔬/👥), 1 величина = 1 строка */
-        #tick-delta { font-size: 14px; font-weight: 600; color: #eee; }
+        #tick-delta { font-size: 12px; font-weight: 600; color: #eee; }
         .tick-delta span.pos { color: #4aff8a; }
         .tick-delta span.neg { color: #ff4a4a; }
         /* v1.0: строка = 2 колонки (метка слева / значение справа, space-between) */
@@ -285,11 +355,6 @@
         .tick-delta .td-row-v { display: flex; align-items: center; gap: 6px; }
         .tick-delta .td-row-l { color: inherit; opacity: 0.85; }
         .tick-delta .td-row-v { font-weight: 800; color: inherit; }
-        .tick-delta .td-row.sci .td-row-v { color: #b09aff; }
-        /* v1.7 (B18): polosa truda (zelyony = eda, seriy = svobodno) */
-        .tick-delta .td-lab-w { flex: 1; height: 6px; background: #3a3a4a; border-radius: 3px; overflow: hidden; min-width: 60px; }
-        .tick-delta .td-lab-used { height: 100%; background: #4aff8a; border-radius: 3px; transition: width 0.4s ease; }
-        .tick-delta .td-lab-dim { font-weight: 400; font-size: 12px; opacity: 0.7; } /* v1.5: наука — фиолетовая (как 🔬 в core) */
         /* v0.97: pulse на строки (td-row) — строки мигают в момент тика (tickFlash, main.js).
            v1.0: .td-row — flex-контейнер (2 колонки); метка/значение наследуют animation (animation inherit). */
         .tick-delta .td-row.tick-pulse { animation: rowpulse 0.6s ease-out; }
@@ -304,45 +369,106 @@
         }
         /* v2.1: td-delta — что произошло за последний тик (Δ в скобках, справа) */
         .tick-delta .td-delta { font-size: 12px; font-weight: 600; margin-left: 6px; }
+        /* v6.2 (global-UI): net-delta pulse v moment tika (chto proishlo s net) */
+        .tick-delta .td-delta.tick-pulse { animation: rowpulse 0.6s ease-out; }
         .tick-delta .td-delta.pos { color: #4aff8a; }
         .tick-delta .td-delta.neg { color: #ff4a4a; }
         .tick-delta .tick-pulse { animation-duration: 0.8s; }
-        /* v1.5: тик-панель крупнее (чувствовать тик) */
-        .tick-delta .td-row { font-size: 16px; }
+        /* v6.8 (B22): 15 -> 14 (kompaktnee, bez skrolla) */
+        .tick-delta .td-row { font-size: 14px; }
         .tick-delta .td-row-v { font-weight: 800; }
         /* v2.4: td-net — net-строка крупнее (изначальная схема: net = сердце тика;
            +N = зелёная, 0 = серая, -N = красная — цвет + размер = чувствовать тик) */
-        .tick-delta .td-row.td-net { font-size: 24px; }
+        .tick-delta .td-row.td-net { font-size: 19px; } /* v6.8 (B22): 22->19 */
         /* v3.11: net = сердце тика (surplus решает всё) — крупнее + glow */
         .tick-delta .td-row.td-net .td-row-v { font-weight: 900; text-shadow: 0 0 10px currentColor; }
         /* v2.8: net-color v tika-panele (bylo odnocvetnoe #eee: +N ne chitalos kak plus) */
-        .tick-delta .td-row.td-net.pos { color: #4aff8a; }
+        .tick-delta .td-row.td-net.pos, .tick-delta .td-row.pos { color: #4aff8a; }
+        .tick-delta .td-row.td-net.neg, .tick-delta .td-row.neg { color: #ff4a4a; }
         .tick-delta .td-row.td-net.neg { color: #ff4a4a; }
         .tick-delta .td-row.td-net.pos .td-row-v,
         .tick-delta .td-row.td-net.neg .td-row-v { color: inherit; }
+        /* v5.9 (global-UI): net-flow — полоса ПОД net-числом: ширина = |net| / max(prod,cons).
+           Тик-визуализация: насколько добыча покрывает потребление — видно глазом за 0.5s,
+           не читая цифры. pos = зелёный рост, neg = красный голод, zero = серый. */
+        .tick-delta .td-net-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 3px; background: #2a2a3a; border-radius: 2px; overflow: hidden; }
+        .tick-delta .td-net-fill { height: 100%; width: 0; background: #666; border-radius: 2px; transition: width 0.4s ease; }
+        .tick-delta .td-row.td-net { position: relative; }
+        .tick-delta .td-row.td-net.pos .td-net-fill { background: #4aff8a; }
+        .tick-delta .td-row.td-net.neg .td-net-fill { background: #ff4a4a; }
         /* v3.18: net=0 — явный серый (break-even, не «ничего не происходит») */
         .tick-delta .td-row.td-net.zero { color: #666; }
         .tick-delta .td-row.td-net.zero .td-row-v { color: #666; text-shadow: none; }
         /* v3.18: население Δ=0 — не изменилось (dimmer, не шум) */
         .tick-delta .td-row.zero { opacity: 0.6; }
-        /* v3.14 (global-UI): 🔬 за тик — сколько науки капнуло (изначальная схема; сток — на фоне, не доминирует) */
-        .tick-delta .td-row.td-sci { font-size: 15px; }
-        /* v3.14 (global-UI): td-state — состояние (сток/инструменты) на фоне: тик = что произошло */
-        .tick-delta .td-row.td-state { font-size: 12px; opacity: 0.55; }
+        /* v3.14 (global-UI): 🔬 наука — сток + Δ за тик (value+delta, как у 👥; v4.8). Вспышка — на Δ (в момент тика), не на строке. */
+        .tick-delta .td-row.td-sci { font-size: 14px; } /* v6.8 */
+        /* v5.0 (global-UI): sci-stroka — "za tik" vpered (d=to, chto kapnulo) + stock na fone (dim). */
+        .tick-delta .td-sci .td-delta.tick-pulse { animation: rowpulse 0.8s ease-out; }
+        /* v5.5 (global-UI): sci-stroka — value = Δ za tik (skolko kapnulo, vpered) + stok dim na fone (td-stock, pattern td-state) */
+        .tick-delta .td-row.td-sci .td-row-v { color: #b09aff; }
+        .tick-delta .td-row.td-sci .td-row-v.tick-pulse { animation: rowpulse 0.8s ease-out; }
+/* v6.8 (B22): .td-stock CSS ubran (uzel td-v-sci-stock ubran v6.7 — stok = td-v-dim) */
+        /* v6.0 (global-UI): sci-flow — polosya pod sci-chislom (D/tik dv rate: dolya nauki, kotoruyu daёт naselenie 1%%×p; zhretsy = nadbavka. Pattern net-flow v5.9). */
+        .tick-delta .td-sci-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 3px; background: #2a2a3a; border-radius: 2px; overflow: hidden; }
+        .tick-delta .td-sci-fill { height: 100%; width: 0; background: #b09aff; border-radius: 2px; transition: width 0.4s ease; }
+        .tick-delta .td-row.td-sci { position: relative; }
+        /* v6.1 (global-UI): flow-polozy dorycha/potreblenie (pattern net-flow v5.9 / sci-flow v6.0).
+           shirina = value / max(prod,cons): dvizhenie tika vidno glazom, ne chitaya tsifry. */
+        .tick-delta .td-prod-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 3px; background: #2a2a3a; border-radius: 2px; overflow: hidden; }
+        .tick-delta .td-prod-fill { height: 100%; width: 0; background: #4aff8a; border-radius: 2px; transition: width 0.4s ease; }
+        .tick-delta .td-row.td-prod { position: relative; }
+        .tick-delta .td-cons-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 3px; background: #2a2a3a; border-radius: 2px; overflow: hidden; }
+        .tick-delta .td-cons-fill { height: 100%; width: 0; background: #ffaa4a; border-radius: 2px; transition: width 0.4s ease; }
+        .tick-delta .td-row.td-cons { position: relative; }
+        /* v6.6 (global-UI): value/stock na fone (dim) — DELTA vpered (td-d-*).
+           «Chto proishlo» = value za tik; tekuushchee znachenie = kontekst (dim).
+           Pattern td-d-net v6.2 / td-d-people v6.3. UI-only, mat 1:1. */
+        .tick-delta .td-v-dim { font-size: 12px; font-weight: 600; opacity: 0.55; margin-left: 8px; }
+        /* v12.106 (ui-tick-viz): sci-rate — поток науки (fmtTick), dim-стиль как td-v-dim */
+        .tick-delta .td-sci-rate { font-size: 11px; font-weight: 600; opacity: 0.45; margin-left: 4px; }
+        .tick-delta .td-d-sci { color: #b09aff; }
         /* v2.3: td-head — header row (tick number), dimmer + smaller */
         .tick-delta .td-row.td-head { font-size: 12px; opacity: 0.6; margin-bottom: 2px; }
         .tick-delta .td-row.td-head .td-row-v { font-weight: 600; }
-        .tick-delta.tick-flash { animation: tickflash 0.5s ease-out; }
+        /* v4.5 (global-UI): палка — нет движения (тик прошёл, sci/люди/net не изменились): */
+        /* панель гаснет (opacity 0.55) — «ничего не происходит» видно, не прочитывается. */
+        .tick-delta.td-stall { opacity: 0.55; } /* v5.7: #tick-panel == .tick-delta (DOM) — klass na PANELE, selector sovpadaet */
+
         /* v3.11 (B25): flash — на обёртке #tick-panel (страница не дёргается) */
         #tick-panel.tick-flash { animation: tickflash 0.5s ease-out; }
         @keyframes tickflash {
             0% { background: #1c2230; box-shadow: 0 0 6px #2a4a6a; }
             100% { background: #12121a; box-shadow: none; }
         }
+        /* v5.1 (global-UI): tick-sweep — vertykalnyy blik, probezhayushchiy po paneli v moment
+           tika (0.5s = sync c tickflash). Chuvstvovat tik: panel "dyshit" sleva napravo.
+           UI-only (CSS-only), matematika 1:1. */
+        #tick-panel.tick-flash::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit;
+            background: linear-gradient(90deg, transparent 0%, #ffcc5518 45%, #ffcc5530 50%, #ffcc5518 55%, transparent 100%);
+            transform: translateX(-100%);
+            animation: ticksweep 0.5s ease-out;
+            pointer-events: none;
+        }
+        @keyframes ticksweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        /* v5.2 (B24): eq-bar — оснащённость 0→100% (сколько людей с орудием труда).
+           fill = stickConsumption()/people; transition 0.4s. UI-only. */
+        .eq-bar { height: 5px; width: 100%; background: #2a2a3a; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+        .eq-bar .eq-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8a6a2a, #ffcc55); border-radius: 3px; transition: width 0.4s ease, background 0.5s ease; }
+        /* v12.92 (bug-donut-static): eq-0 — тонкая пульсирующая линия при 0% (не мёртвая полоса) */
+        .eq-bar .eq-fill.eq-0 { min-width: 4px; animation: eqpulse 1s ease-in-out infinite; }
+        @keyframes eqpulse { 0%, 100% { opacity: 0.35; box-shadow: 0 0 2px #ffcc5533; } 50% { opacity: 1; box-shadow: 0 0 8px #ffcc5588; } }
+        /* v12.132 (bug-donut-static-P0): eq-pulse-tick — удар тика на eq-fill (reflow-restart, main.js flashExternals). */
+        .eq-fill.eq-pulse-tick { animation: eqtick 0.6s ease-out; }
+        @keyframes eqtick { 0% { filter: brightness(1.8); box-shadow: 0 0 12px #ffcc55aa; } 100% { filter: none; } }
         /* v3.6 (B23): balans — gorizontalnaya liniya (tasks/feature-balance-line.md).
            Shkala 0 → 2×cons: centr = consumption, levoe = gologod (krasnoe dim),
            pravoje = surplus (zelyonoje, podsvечeno), marker = produced. UI-only. */
-        #balance { margin-top: 8px; padding: 8px 10px; background: #12121a; border-radius: 8px; }
+        /* v4.7 (global-UI): balans — svoa vspyshka v moment tika (tickFlash, main.js) */
+        #balance { margin-top: 6px; padding: 6px 10px; background: #12121a; border-radius: 8px; }
+        #balance.bl-flash { animation: balanceflash 0.5s ease-out; }
+        @keyframes balanceflash { 0% { box-shadow: 0 0 14px #ffcc55, 0 0 4px #ffcc5588; } 100% { box-shadow: none; } }
         #balance .bl-scale {
             position: relative; height: 14px; border-radius: 4px; overflow: visible;
             background: #1a1a2e; box-shadow: inset 0 0 4px #000;
@@ -357,13 +483,12 @@
         #balance .bl-net.neg { color: #ff4a4a; }
         /* v1.8 (B19): polzunki truda — eda/derevo/nauka (tasks/feature-sliders.md) */
         .sliders {
-            background: #1a1a2e; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+            background: #1a1a2e; border-radius: 8px; padding: 4px 12px; margin-bottom: 8px; flex-shrink: 0;
         }
-        .sliders .sl-title { font-size: 11px; color: #888; margin-bottom: 6px; text-align: center; }
-        .sliders .sl-row { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+        .sliders .sl-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
         .sliders .sl-l { width: 74px; font-size: 12px; color: #ccc; flex-shrink: 0; }
         .sliders .sl-v { width: 34px; text-align: right; font-size: 12px; font-weight: bold; color: #4a9eff; flex-shrink: 0; }
-        .sliders input[type=range] { flex: 1; accent-color: #4a9eff; height: 22px; margin: 0; }
+        .sliders input[type=range] { flex: 1; accent-color: #4a9eff; height: 22px; margin: 0; outline: none; }
         .sliders .sl-pin {
             background: #2a2a4a; border: 1px solid #4a4a6a; border-radius: 5px;
             color: #e0e0e0; font-size: 12px; width: 26px; height: 22px; cursor: pointer; flex-shrink: 0; padding: 0;
@@ -378,6 +503,197 @@
         .sliders .sl-btn:active { background: #3a3a5a; }
         /* v3.8 (B28): кнопки +1/−1 disabled — полупрозрачные (min 0 / max) */
         .sliders .sl-btn:disabled { opacity: 0.3; cursor: default; }
+            /* ══ v12.34 (feature-ui-modern): modern SaaS pass — CSS-only, без смены DOM/ид ══
+           layout.js точнит СУЩЕСТВУЮЩИЕ строки, поэтому модерн = append (специфичность выше).
+           Карточки: depth (border 1px + shadow), кнопки: hover-lift, слайдеры: custom track/thumb. */
+        /* фон — мягкий радиальный градиент (глубина, не «плоский чёрный») */
+        body { background: radial-gradient(1200px 800px at 50% -10%, #12141f 0%, #0a0a0f 55%); }
+        /* карточки: тонкая рамка + тень (stats/tick-panel/balance/sliders/log) */
+        .stats, .tick-delta, #balance, .sliders, .event-log {
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+        /* donut-inner — «око» внутри тора (тень внутрь) */
+        .donut-inner { box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4); }
+        /* кнопки: hover-lift (translateY -1px, border акцент, тень), transition уже 0.2s в базе */
+        .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #6a8aff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn.reset:hover { border-color: #a05a5a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+        /* прогресс-бар тика: скругление 999px (pill) */
+        #tick-progress { border-radius: 999px; }
+        /* слайдеры: custom track (скруглённая, 4px) + thumb (14px, рамка) — webkit + moz */
+        .sliders input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+            background: transparent;
+            height: 18px;
+        }
+        .sliders input[type=range]::-webkit-slider-runnable-track {
+            height: 4px; border-radius: 999px; background: #2a2a3e;
+        }
+        .sliders input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 14px; height: 14px; margin-top: -5px;
+            border-radius: 50%; background: #4a9eff;
+            border: 2px solid #0a0a0f; box-shadow: 0 0 6px #4a9eff66;
+            cursor: pointer; transition: transform 0.15s;
+        }
+        .sliders input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .sliders input[type=range]::-moz-range-track {
+            height: 4px; border-radius: 999px; background: #2a2a3e;
+        }
+        .sliders input[type=range]::-moz-range-thumb {
+            width: 14px; height: 14px; border-radius: 50%;
+            background: #4a9eff; border: 2px solid #0a0a0f;
+            box-shadow: 0 0 6px #4a9eff66; cursor: pointer;
+        }
+        /* мини-кнопки (pin/+1/−1): hover-подсветка */
+        .sliders .sl-pin:hover, .sliders .sl-btn:hover { border-color: #6a8aff; }
+        /* скроллбар (log/колонки) — тонкий, тёмный (webkit) */
+        .event-log::-webkit-scrollbar, .col-l::-webkit-scrollbar, .col-r::-webkit-scrollbar { width: 6px; }
+        .event-log::-webkit-scrollbar-thumb, .col-l::-webkit-scrollbar-thumb, .col-r::-webkit-scrollbar-thumb { background: #2a2a3e; border-radius: 3px; }
+        .event-log::-webkit-scrollbar-track, .col-l::-webkit-scrollbar-track, .col-r::-webkit-scrollbar-track { background: transparent; }
+        /* v12.178: mobile scroll-fix — на узких экранах контент не влезает в 100vh
+           (кнопки/progress за clip) → page-scroll вместо скрытия. Desktop не трогаем:
+           контракт v12.176 (clip, focus без page-shift) сохраняется. */
+        @media (max-width: 767px) {
+            html, body { height: auto; min-height: 100vh; overflow: visible; }
+            .container { height: auto; min-height: 100vh; overflow: visible; }
+        }
+        /* font-features: tabular-nums — цифры не «прыгают» (tick-панель, статы) */
+        .tick-delta, .stat-value, .sliders .sl-v { font-variant-numeric: tabular-nums; }
+        /* v12.193 (ui-tick-jitter): Δ-бейджи фиксированная ширина — не дёргают строку при смене текста */
+        .td-delta, .st-delta { min-width: 42px; text-align: center; }
+        /* v12.207 (ui-slider-block-jump): фикс. высота Δ-бейджей — класс pos/neg/zero
+           добавляет padding 1px 7px → высота 18→20px → строка 22→24px → блок слайдеров
+           прыгает при клике +/- (класс пропадает после pulse). min-height 22px +
+           box-sizing border-box — высота стабильна при смене класса. */
+        .td-delta, .st-delta { min-height: 22px; box-sizing: border-box; vertical-align: middle; }
+        /* v12.193: строки тик-панели — фикс высоты (noTick: badges пустые → строки 22→14px → панель 146→115px прыжок) */
+        .tick-delta .td-row { min-height: 22px; }
+        .tick-delta .td-row:not(.td-net) { height: 22px; } /* v12.278: фикс высоты — раньше 22→27-28 при "zero" (tick-delta скакал 155→184 при input event на слайдере) */
+        .tick-delta .td-row.td-net { min-height: 27px; }
+        /* v12.193: sci-rate — фикс позиция (пустой vs "/1.00" не сдвигает строку) */
+        .tick-delta .td-sci-rate { min-width: 34px; display: inline-block; }
+            /* v12.83 (feature-svg-icons): svg.icon — 1em, currentColor (наследуется от текста) */
+        svg.icon { width: 1em; height: 1em; vertical-align: -0.125em; fill: currentColor; }
+        /* ══ v12.93 (feature-ui-visual): визуальный язык — Δ-бейджи, row-border, net-glow, log slideIn ══
+           CSS-only (кроме className Δ-клеток, уже в JS). Без смены DOM-скелета (B25-инвариант). */
+        /* Δ-бейджи: цветной bg (rounded) — не просто текст. pos=зелёный, neg=красный, zero=серый */
+        .td-delta.pos, .st-delta.pos { background: #4aff8a22; border-radius: 6px; padding: 1px 7px; }
+        .td-delta.neg, .st-delta.neg { background: #ff4a4a22; border-radius: 6px; padding: 1px 7px; }
+        .td-delta.zero, .st-delta.zero { background: #88888822; border-radius: 6px; padding: 1px 7px; }
+        /* Δ-бейдж — inline-block: background/padding работают (span inline не рисует bg красиво) */
+        .td-delta, .st-delta { display: inline-block; line-height: 1.5; }
+        /* v12.207 (ui-slider-block-jump): фикс. высота Δ-бейджей — класс pos/neg/zero
+           добавляет padding 1px 7px → высота 18→20px → тик-панель прыгает при клике +/-
+           (класс пропадает после pulse). Фикс: min-height 22px + box-sizing + vertical-align.
+           (БЫЛО 21px — дубль строки 559; 21 < 22 (padding 1px×2 + line 19.5) → min-height
+           не срабатывал, высота зависела от padding → прыжок 22↔24. Единая точка: 22px.) */
+        /* тик-панель: Δ-бейдж крупнее (строки 14px → бейдж 13px) */
+        .tick-delta .td-delta { font-size: 13px; }
+        /* строки: border-left 3px (pos=green, neg=red, zero=transparent) — визуальный акцент */
+        .tick-delta .td-row { padding-left: 8px; border-left: 3px solid transparent; transition: border-color 0.2s, color 0.2s; }
+        .tick-delta .td-row.pos { border-left-color: #4aff8a; }
+        .tick-delta .td-row.neg { border-left-color: #ff4a4a; }
+        /* net = сердце тика: 22px + glow (desktop; mobile 22px уже есть в @media) */
+        .tick-delta .td-row.td-net { font-size: 22px; }
+        .tick-delta .td-row.td-net.pos { text-shadow: 0 0 12px #4aff8a88; }
+        /* flow-полосы: gradient (не плоский цвет) */
+        .tick-delta .td-net-fill { background: linear-gradient(90deg, #2a6a3a, #4aff8a); }
+        .tick-delta .td-row.td-net.neg .td-net-fill { background: linear-gradient(90deg, #6a2a2a, #ff4a4a); }
+        .tick-delta .td-prod-fill { background: linear-gradient(90deg, #2a6a3a, #4aff8a); }
+        .tick-delta .td-cons-fill { background: linear-gradient(90deg, #6a4a2a, #ffaa4a); }
+        .tick-delta .td-sci-fill { background: linear-gradient(90deg, #3a2a6a, #b09aff); }
+        /* eq-bar: glow (оснащённость — живой ресурс) */
+        .eq-bar .eq-fill { box-shadow: 0 0 8px #ffcc5544; }
+        /* log: новые строки — slideIn (translateY 8px→0, opacity 0→1, 0.3s) */
+        @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .event-log div { animation: slideIn 0.3s ease-out; }
+        /* log — плавный скролл */
+        .event-log { scroll-behavior: smooth; }
+        /* donut: outer glow (глубина, «главный герой») */
+        .donut { box-shadow: 0 0 16px #4aff8a33; }
+        /* слайдер track — gradient (dim→bright) */
+        .sliders input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #1a1a2e, #2a2a3e); }
+        .sliders input[type=range]::-moz-range-track { background: linear-gradient(90deg, #1a1a2e, #2a2a3e); }
+
+        /* ══ v12.159 (feature-ui-cool-design, шаг 1/10): тёплая палитра — неолит/деревня ══
+           CSS-only (append-паттерн v12.34: специфичность выше), DOM не трогать.
+           Земляные тона (amber/ochre) вместо холодной серо-синей; карточки — тёплая рамка+тень.
+           body-фон НЕ трогаем (v12.34 radial-gradient — layout-контракт). */
+        body { color: #e8e0d0; }
+        .stats, .tick-delta, #balance, .sliders, .event-log {
+            background: #191510;
+            border-color: rgba(255, 200, 120, 0.08);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        }
+        .stats { padding: 8px 12px; } /* v12.159: карточка — воздух (было 4px 10px) */
+        .stat-label { color: #a89878; }
+        .stat-value { color: #ffd080; text-shadow: 0 0 10px #ffd08033; }
+        .stat-value.green { color: #8aff9a; }
+        .stat-value.orange { color: #ffb34a; }
+        .stat-value.purple { color: #c9a0ff; }
+        .hex { background: #241d14; }
+        .hex.active { background: #6a5030; box-shadow: 0 0 10px #b08a4a; }
+        .donut-inner { background: #191510; }
+        .donut-label { color: #a89878; }
+        /* v12.216 (bug-donut-wood-contrast): «Палки» текст — #2a4a2a на #191510 = 1.2:1
+           (невидим). v12.159 сменила фон inner на тёплый #191510, цвет wood-текста не
+           обновился. Контраст #c9a878 на #191510 = 7.3:1 (AA). append-паттерн (специфичность выше). */
+        .donut-value.wood { color: #c9a878; }
+        .progress-track { background: #241d14; }
+        .progress-bar { background: linear-gradient(90deg, #8a6a2a, #ffcc55); }
+        .progress-label, .progress-pct { color: #a89878; }
+        .btn { background: #241d14; border-color: #5a4a2a; color: #e8e0d0; }
+        .btn:hover { background: #322818; border-color: #b08a4a; }
+        .btn .cost { color: #a89878; }
+        .btn.reset { background: #2e1c14; border-color: #6a4a2a; }
+        .btn.reset:hover { background: #3e281c; border-color: #a06a3a; }
+        .event-log div { color: #b8a888; }
+        .tick-delta { background: #191510; color: #c8b898; }
+        #tick-delta { color: #e8e0d0; }
+        .tick-delta .td-row.td-head { color: #a89878; }
+        .sliders { background: #191510; }
+        .sliders .sl-l { color: #c8b898; }
+        .sliders .sl-v { color: #ffd080; }
+        .sliders input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #241d14, #3a2e1a); }
+        .sliders input[type=range]::-moz-range-track { background: linear-gradient(90deg, #241d14, #3a2e1a); }
+        .sliders input[type=range]::-webkit-slider-thumb { background: #ffcc55; border-color: #191510; box-shadow: 0 0 6px #ffcc5566; }
+        .sliders input[type=range]::-moz-range-thumb { background: #ffcc55; border-color: #191510; box-shadow: 0 0 6px #ffcc5566; }
+        .sliders .sl-pin, .sliders .sl-btn { background: #241d14; border-color: #5a4a2a; }
+        .sliders .sl-pin:active, .sliders .sl-btn:active { background: #3a2e1a; }
+        .sliders .sl-pin:hover, .sliders .sl-btn:hover { border-color: #b08a4a; }
+        #balance { background: #191510; }
+        #balance .bl-scale { background: #241d14; }
+        #balance .bl-nums { color: #a89878; }
+        #tick-progress { background: #241d14; }
+        .version { color: #7a6a4a; }
+        .hint { color: #ffb34a; font-size: 12px; text-align: center; margin-top: 8px; min-height: 16px; display: none; }
+        /* ══ v12.276 (ui-improve-aesthetics P1): полировка aesthetics — шрифт, spacing, анимации ══
+           CSS-only (append-паттерн: специфичность выше), DOM/JS не тронуты. */
+        /* 1. Шрифт: системный стек вместо 'Segoe UI' (Segoe нет на Linux/macOS → fallback) */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.5;
+        }
+        /* 2. Заголовки/метки: letter-spacing для читаемости */
+        .stat-label { letter-spacing: 0.3px; }
+        .td-row-l { letter-spacing: 0.2px; }
+        /* 3. Числа: tabular-nums уже есть (v564), добавим font-weight контраст */
+        .stat-value { letter-spacing: 0.5px; }
+        .tick-delta .td-row-v { letter-spacing: 0.4px; }
+        /* 4. Hover-переходы: плавность для всех интерактивных элементов */
+        .btn, .sliders .sl-btn, .sliders .sl-pin { transition: all 0.2s ease; }
+        /* 5. Progress-bar: gradient вместо плоского цвета */
+        .progress-bar { background: linear-gradient(90deg, #4a9eff, #6ab0ff); }
+        /* 6. Event-log: border-left акцент */
+        .event-log { border-left: 3px solid #4a9eff33; }
+        /* 7. Version: opacity вместо цвета (мягче) */
+        .version { opacity: 0.6; }
+        /* 8. Donut: hover-эффект (scale) */
+        .donut:hover { transform: scale(1.05); transition: transform 0.3s ease; }
     </style>
 </head>
 <body>
@@ -392,6 +708,40 @@
             <div class="hex">🌲</div>
         </div>
         
+        <!-- v12.202 (ui-tick-cycle-implement P1): макет A3 — часы с покраской круга.
+           Синяя дуга + часовая стрелка вращаются за 1 тик (TICK_MS); при каждом тике
+           сбрасываются в 0 и начинают заново (tick-cycle.js, reflow-restart паттерн).
+           v12.192 (ui-tick-cycle-confusion): солнце/луна убраны. -->
+        <div class="tick-cycle-container">
+            <svg id="tick-cycle" viewBox="0 0 200 200" aria-hidden="true">
+                <!-- Базовый круг (серый) -->
+                <circle id="tick-cycle-base" cx="100" cy="100" r="90" fill="none" stroke="#3a3a4a" stroke-width="3"/>
+                <!-- Покрашенная дуга (растёт от 0° по часовой, stroke-dashoffset 565→0 за 1 тик) -->
+                <circle id="tick-cycle-paint" cx="100" cy="100" r="90" fill="none" stroke="#4a9eff" stroke-width="3"
+                        stroke-dasharray="565" stroke-dashoffset="565" stroke-linecap="round"
+                        transform="rotate(-90 100 100)"/>
+                <!-- 12 засечек -->
+                <g stroke="#5a5a6a" stroke-width="2">
+                    <line x1="100" y1="15" x2="100" y2="25"/>
+                    <line x1="145" y1="27" x2="140" y2="35"/>
+                    <line x1="173" y1="55" x2="165" y2="60"/>
+                    <line x1="185" y1="100" x2="175" y2="100"/>
+                    <line x1="173" y1="145" x2="165" y2="140"/>
+                    <line x1="145" y1="173" x2="140" y2="165"/>
+                    <line x1="100" y1="185" x2="100" y2="175"/>
+                    <line x1="55" y1="173" x2="60" y2="165"/>
+                    <line x1="27" y1="145" x2="35" y2="140"/>
+                    <line x1="15" y1="100" x2="25" y2="100"/>
+                    <line x1="27" y1="55" x2="35" y2="60"/>
+                    <line x1="55" y1="27" x2="60" y2="35"/>
+                </g>
+                <!-- Часовая стрелка (rotate 0→360 за 1 тик, синхронно с дугой) -->
+                <line id="tick-cycle-hand" x1="100" y1="100" x2="100" y2="40" stroke="#ffcc55" stroke-width="4" stroke-linecap="round"/>
+                <!-- Центральная точка -->
+                <circle id="tick-cycle-dot" cx="100" cy="100" r="5" fill="#ffcc55"/>
+            </svg>
+        </div>
+        
         <div class="donut-container">
             <div class="donut" id="donut">
                 <div class="donut-inner">
@@ -403,76 +753,31 @@
             </div>
         </div>
         
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-dot food"></div>
-                <span>Еда (ёмкость)</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-dot wood"></div>
-                <span>Палки (сток)</span>
-            </div>
-        </div>
         
         <div class="stats">
             <div class="stat-row">
-                <span class="stat-label">Люди</span>
-                <span class="stat-value" id="people">100</span>
+                <span class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0v1H5v-1z"/></svg>Люди</span>
+                <span class="stat-value" id="people">100</span><span class="st-delta" id="people-d"></span>
             </div>
             <div class="stat-row">
-                <span class="stat-label">Эффективность</span>
+                <span class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0v1H5v-1z"/></svg>Эффективность</span>
                 <span class="stat-value green" id="labor">1.00</span>
             </div>
             <!-- v2.6 (B21): Человеко-дни = p × eff (было смешано в строке Эффективность) -->
             <div class="stat-row">
-                <span class="stat-label">Человеко-дни</span>
+                <span class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0v1H5v-1z"/></svg>Человеко-дни</span>
                 <span class="stat-value" id="labor-days">100</span>
             </div>
-            <!-- v3.20 (global-UI): core-статы добыча/потребление/net/инструменты — дубль тик-панели (ставки ед./тик, мут еда+палки). Убраны (закомментировано, не удалено): тик-панель = что произошло (сердце), core = сток (люди/наука/палки/тик). -->
-            <!-- <div class="stat-row">
-                <span class="stat-label">Добыча</span>
-                <span class="stat-value green" id="produced">0</span>
-            </div>
             <div class="stat-row">
-                <span class="stat-label">Потребление</span>
-                <span class="stat-value orange" id="consumption">100</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Net</span>
-                <span class="stat-value green" id="net">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Инструменты</span>
-                <span class="stat-value orange" id="tools">0</span>
-            </div> -->
-            <!-- v1.8 (B19): stroki Zhretsy/Drovoseki — commented out (polzunki truda; roly = dolya truda)
-            <div class="stat-row">
-                <span class="stat-label">Жрецы</span>
-                <span class="stat-value purple" id="priests">0</span>
-            </div>
-            <div class="stat-row">
-                <span class="stat-label">Дровосеки</span>
-                <span class="stat-value orange" id="woodworkers">0</span>
-            </div>
-            -->
-            <div class="stat-row">
-                <span class="stat-label">Наука</span>
+                <span class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3h6v4l4 7a5 5 0 0 1-5 7h-4a5 5 0 0 1-5-7l4-7V3z"/></svg>Наука</span>
                 <span class="stat-value purple" id="science">0</span>
             </div>
-            <!-- v2.7 (global-UI): «🔬 за тик» — дубль строки 🔬 в тик-панели (tdDeltaRows:
-            наука + Δ за тик — «сколько капнуло» на виду). Убрано (закомментировано, не удалено). -->
-            <!-- <div class="stat-row">
-                <span class="stat-label">🔬 за тик</span>
-                <span class="stat-value purple" id="science-per-tick">+0</span>
-            </div> -->
+            <!-- v5.2 (B24): «Палки» → «Оснащённость» (палки ненакапливающиеся — % людей с орудием, eq-bar 0→100%) -->
             <div class="stat-row">
-                <span class="stat-label">Палки</span>
-                <span class="stat-value orange" id="stickTicks">0</span>
+                <span class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3h6v4l4 7a5 5 0 0 1-5 7h-4a5 5 0 0 1-5-7l4-7V3z"/></svg>оснащённость</span>
+                <span class="stat-value orange" id="stickTicks">0%</span>
             </div>
-            <div class="stat-row">
-                <span class="stat-label">Перерождение</span>
-                <span class="stat-value purple" id="prestige">×1.00</span>
-            </div>
+            <div class="eq-bar"><div class="eq-fill" id="eq-fill"></div></div>
             <div class="stat-row">
                 <span class="stat-label">Тик</span>
                 <span class="stat-value" id="tick">0</span>
@@ -480,21 +785,30 @@
         </div>
 
         <!-- v0.84: tick-delta — 2 строки: «произошло» (дельты) + «темп» (ставка) -->
-        <div class="tick-delta" id="tick-panel"><div id="tick-delta"></div></div>
+        <div class="tick-delta" id="tick-panel"><div id="tick-delta">
+            <!-- v3.22 (B25): статичный скелет строк — innerHTML перестройка каждый тик
+                 убивала text-selection (версия/строки не выделялись) и дёргала страницу.
+                 Теперь renderTickDelta пишет ТОЛЬКО textContent в td-v-*/td-d-* узлы. -->
+            <div class="td-row td-head"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5 3 1-1.7-4-2.4V7z"/></svg>тик</div><div class="td-row-v" id="td-v-tick">0</div> <span class="td-delta" id="td-d-tick"></span></div>
+            <!-- v6.6 (global-UI): td-d-* = DELTA za tik (chto proishlo, vpered); value/stock = fon (dim) -->
+            <div class="td-row td-prod"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15.5 4a5.5 5.5 0 0 0-5.2 7.3L4 17.6A2 2 0 1 0 6.4 20l6.3-6.3A5.5 5.5 0 1 0 15.5 4z"/></svg>добыча</div><div class="td-row-v" id="td-v-produced">0</div><span class="td-delta td-d-prod" id="td-d-produced"></span><div class="td-prod-bar"><div class="td-prod-fill" id="td-prod-fill"></div></div></div>
+            <div class="td-row td-cons"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>потребление</div><div class="td-row-v" id="td-v-consumption">0</div><span class="td-delta td-d-cons" id="td-d-consumption"></span><div class="td-cons-bar"><div class="td-cons-fill" id="td-cons-fill"></div></div></div>
+            <div class="td-row td-net zero"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 5c-5 0-9 1.8-9 4v10h18V9c0-2.2-4-4-9-4z"/></svg>net</div><div class="td-row-v" id="td-v-net">0</div><span class="td-delta" id="td-d-net"></span><div class="td-net-bar"><div class="td-net-fill" id="td-net-fill"></div></div></div>
+            <div class="td-row td-sci"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 3h6v4l4 7a5 5 0 0 1-5 7h-4a5 5 0 0 1-5-7l4-7V3z"/></svg> наука</div><div class="td-row-v td-v-dim" id="td-v-sci">0</div><span class="td-sci-rate" id="td-v-sci-rate"></span><span class="td-delta td-d-sci" id="td-d-sci"></span><div class="td-sci-bar"><div class="td-sci-fill" id="td-sci-fill"></div></div></div>
+            <div class="td-row td-people zero" data-tdrow="people"><div class="td-row-l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0v1H5v-1z"/></svg>население</div><div class="td-row-v" id="td-v-people">0</div><span class="td-delta" id="td-d-people"></span></div>
+        </div></div>
         <!-- v0.85: tick-progress — прогресс-бар тика (CSS animation 1s, sync c setInterval 1000ms) -->
         <div id="tick-progress"><div class="tick-bar"></div></div>
         <!-- v3.6 (B23): balans — gorizontalnaya liniya (0 → 2×cons, centr = consumption, marker = produced) -->
         <div id="balance"></div>
         
         <!-- v1.8 (B19): polzunki truda — eda/derevo/nauka (pin = eda beret vese trud) -->
-        <div class="sliders" id="sliders">
-            <div class="sl-title">Trud: raspredelenie (summa = p × eff)</div>
-        </div>
+        <div class="sliders" id="sliders"></div> <!-- v6.8 (B22): sl-title ubran (dubl: sliders.js init piset to zhe) -->
         </div>
         <!-- v2.9 (B22): pravaya kolonka (desktop): log + hint + progress + krovki -->
         <div class="col-r">
         <div class="event-log" id="event-log"></div>
-        <div class="hint" id="hint" style="display:none;font-size:12px;color:#ffaa4a;text-align:center;margin-top:8px;min-height:16px;"></div>
+        <div class="hint" id="hint"></div>
         
         <div class="progress-section">
             <div class="progress-label" id="progress-label">До следующего апгрейда</div>
@@ -505,42 +819,50 @@
         </div>
         <div class="buttons">
             <button class="btn" id="btn-literacy" onclick="buyLiteracy()">
-                📚 Грамотность
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 0-3 3V4z"/></svg>Грамотность
                 <div class="cost" id="literacy-cost">1 наука → +1% эффективности</div>
             </button>
             <button class="btn" id="btn-yield" onclick="buyYield()">
-                🌾 Урожайность
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15.5 4a5.5 5.5 0 0 0-5.2 7.3L4 17.6A2 2 0 1 0 6.4 20l6.3-6.3A5.5 5.5 0 1 0 15.5 4z"/></svg>Урожайность
                 <div class="cost" id="yield-cost"></div>
             </button>
             <button class="btn" id="btn-territory" onclick="expandTerritory()">
-                🌍 Расширить территорию
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-8 10h16a8 8 0 0 1-16 0z"/></svg>Расширить территорию
                 <div class="cost" id="territory-cost"></div>
             </button>
-            <button class="btn" id="btn-prestige" onclick="askPrestige()" disabled>
-                🌳 Дерево переродилось
-                <div class="cost" id="prestige-cost"></div>
-            </button>
             <button class="btn reset" onclick="resetGame()">
-                🔄 Ресет
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>Ресет
             </button>
         </div>
         
-        <div class="version" id="version">Society v3.21</div>
+        <div class="version" id="version"></div>
         </div>
         </div>
     </div>
     
-    <script src="js/config.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/actions.js"></script>
-    <script src="js/foodcap.js"></script>
-    <script src="js/territory.js"></script>
-    <script src="js/stick.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/prestige.js"></script>
-    <script src="js/progress.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/sliders.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/config.js?v=v12.636"></script>
+    <script src="js/state.js?v=v12.636"></script>
+    <script src="js/actions.js?v=v12.636"></script>
+    <script src="js/foodcap.js?v=v12.636"></script>
+    <script src="js/territory.js?v=v12.636"></script>
+    <script src="js/stick.js?v=v12.636"></script>
+    <script src="js/game.js?v=v12.636"></script>
+    <script src="js/prestige.js?v=v12.636"></script>
+    <script src="js/progress.js?v=v12.636"></script>
+    <script src="js/formatters.js?v=v12.636"></script>
+    
+    <script src="js/tick-cycle.js?v=v12.636"></script>
+    <script src="js/core.js?v=v12.636"></script>
+    <script src="js/tickdelta-core.js?v=v12.636"></script>
+    <script src="js/tickdelta-cache.js?v=v12.636"></script>
+    <script src="js/tickdelta-render.js?v=v12.636"></script>
+    <script src="js/tickdelta.js?v=v12.636"></script>
+    <script src="js/buttons.js?v=v12.636"></script>
+    <script src="js/hint.js?v=v12.636"></script>
+    <script src="js/slider-cache.js?v=v12.636"></script>
+    <script src="js/slider-render.js?v=v12.636"></script>
+    <script src="js/slider-input.js?v=v12.636"></script>
+    <script src="js/ui.js?v=v12.636"></script>
+    <script src="js/main.js?v=v12.636"></script>
 </body>
 </html>
